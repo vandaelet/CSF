@@ -603,8 +603,9 @@
     }
     reageerKoppel(doel); linkKoppel(doel);
     var id = mail() + "__" + pid;
-    Promise.all([haal("logboeken/" + id), lijst("feedback", ["leerling", "==", mail()], ["gelezen", "==", false]), lijst("feedback", ["leerling", "==", mail()]), lijst("logboeken", ["leerling", "==", mail()]), P.laadRes(pid)]).then(function (r) {
-      var lb = r[0].exists() ? r[0].data() : null, open = r[1], alle = r[2].filter(function (f) { return f.project === pid; });
+    /* het eigen logboek komt uit de lijst van mijn logboeken: een los document opvragen dat nog niet bestaat (nieuw project), weigert Firestore */
+    Promise.all([Promise.resolve(null), lijst("feedback", ["leerling", "==", mail()], ["gelezen", "==", false]), lijst("feedback", ["leerling", "==", mail()]), lijst("logboeken", ["leerling", "==", mail()]), P.laadRes(pid)]).then(function (r) {
+      var lb = r[3].filter(function (x) { return x._id === id; })[0] || null, open = r[1], alle = r[2].filter(function (f) { return f.project === pid; });
       MIJN = { lbs: r[3], geladen: true };
       var hu = lopend(r[3]);
       var kopje = '<p class="lb-projectnaam">' + esc(p.naam) + "</p>" + (lb && lb.status !== "geannuleerd" ? scoreHtml(p, r[4]) : "") +
@@ -845,8 +846,8 @@
           : '<p>Dit project staat niet open voor jou.</p>';
         return;
       }
-      haal("logboeken/" + mail() + "__" + p.id).then(function (s) {
-        var lb = s.exists() ? s.data() : null, ls = lb ? lb.lessen || [] : [], laatste = ls[ls.length - 1];
+      lijst("logboeken", ["leerling", "==", mail()]).then(function (lbs) {
+        var lb = lbs.filter(function (x) { return x._id === mail() + "__" + p.id; })[0] || null, ls = lb ? lb.lessen || [] : [], laatste = ls[ls.length - 1];
         var tekst = !lb ? "Je logboek voor dit project is nog niet gestart." : lb.status === "afgerond" ? "Je project is afgerond." :
           laatste && !laatste.einde ? "Lesuur " + laatste.nr + " loopt. Vul op het einde van het lesuur je logboek in." : "Vul bij het begin van het lesuur je logboek in. Daarna verschijnt het stappenplan.";
         var bezig = lb && lb.status !== "afgerond" && laatste && !laatste.einde;

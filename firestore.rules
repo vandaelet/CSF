@@ -43,7 +43,9 @@ service cloud.firestore {
     }
     // logboek: document <e-mail>__<project>; de leerling schrijft enkel zijn eigen logboek
     match /logboeken/{id} {
+      // ook het eigen document op id (<e-mail>__<project>), want dat bestaat nog niet bij een nieuw project
       allow read: if coach()
+                  || (aangemeld() && id.split('__')[0] == mail())
                   || (aangemeld() && resource.data.leerling == mail())
                   || (aangemeld() && mail() in resource.data.get('kijkers', []));
       allow create: if wie(request.resource.data.leerling) && opLijst(request.resource.data.leerling)
