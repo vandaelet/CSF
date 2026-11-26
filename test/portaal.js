@@ -10,13 +10,14 @@ const TOM = { uid:'t', email:'tom@svsl.be', displayName:'Tom Van Daele' };
 const ELS = { uid:'e', email:'els@svsl.be', displayName:'Els Van Huffel' };
 const LIEN = { uid:'l', email:'peeters.lien@svsl.be', displayName:'Lien Peeters' };
 const AN = { uid:'a', email:'an@svsl.be', displayName:'An Vakleerkracht' };
+const VANDAAG = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
 const DB = {
   'beheerders/tom@svsl.be': {},
   'coaches/tom@svsl.be': { naam:'Van Daele T.' },
   'coaches/els@svsl.be': { naam:'Van Huffel E.' },
   'leerlingen/mo@svsl.be': { naam:'Mo Claes', klas:'1B', coach:'els@svsl.be', coachNaam:'Van Huffel E.', vakleerkrachten:[] },
   'logboeken/mo@svsl.be__talen': { leerling:'mo@svsl.be', naam:'Mo Claes', project:'talen', projectnaam:'Taalbouwers: ontwerp je eigen taal', gestart:'2026-10-01T08:00:00Z', status:'bezig',
-    opstart:{ klas:'1B' }, lessen:[{ nr:1, datum:'2026-10-01', begin:{ stappen:['Wat is de opdracht?'], minuten:50 } }], kijkers:[] },
+    opstart:{ klas:'1B' }, lessen:[{ nr:1, datum:VANDAAG, begin:{ stappen:['Wat is de opdracht?'], minuten:50 } }], kijkers:[] },   // vandaag begonnen: project open
   // Noor: dinsdag CSF, online op dinsdag 20 oktober zonder logboek → uitroepteken
   'leerlingen/noor@svsl.be': { naam:'Mertens Noor', klas:'1C', coach:'tom@svsl.be', coachNaam:'Van Daele T.', vakleerkrachten:[] },
   'logboeken/noor@svsl.be__talen': { leerling:'noor@svsl.be', naam:'Mertens Noor', project:'talen', projectnaam:'Taalbouwers', gestart:'2026-10-01T08:00:00Z', status:'bezig',
@@ -30,6 +31,10 @@ const DB = {
   'leerlingen/zonderklas@svsl.be': { naam:'Klas Zonder' }
 };
 
+/* zet het laatste lesuur van een logboek op gisteren (één begin per dag) */
+const gisteren = (p, sleutel) => p.evaluate(k => { const d = JSON.parse(localStorage.getItem('__fakedb')); const ls = d[k].lessen; const g = new Date(Date.now() - 864e5);
+  ls[ls.length - 1].datum = g.getFullYear() + '-' + String(g.getMonth() + 1).padStart(2, '0') + '-' + String(g.getDate()).padStart(2, '0'); Storage.prototype.setItem.call(localStorage, '__fakedb', JSON.stringify(d)); }, sleutel);
+
 (async () => {
   const { b, ctx } = await context();
   const p = await pagina(ctx, DB);
@@ -41,8 +46,7 @@ const DB = {
   check(await p.locator('.db-rij[data-ll="noor@svsl.be"] .lb-teken.uit').count() === 1, 'uitroepteken: online op de CSF-dag zonder logboek');
   check(await p.locator('.db-rij[data-ll="kobe@svsl.be"] .lb-teken.ok').count() === 1, 'vinkje: logboek in orde (online op een andere dag telt niet)');
   await p.selectOption('#db-coach', 'alle'); await wacht(200);
-  check(await p.locator('.db-rij[data-ll="mo@svsl.be"] .lb-teken.uit').count() === 1, 'uitroepteken bij een ontbrekend einde-logboek');
-  check(await p.locator('.db-rij[data-ll="mo@svsl.be"] .lb-pill.rood').count() === 1, 'ontbrekend einde-logboek staat in het rood');
+  check(await p.locator('.db-rij[data-ll="mo@svsl.be"] .lb-teken.ok').count() === 1 && await p.locator('.db-rij[data-ll="mo@svsl.be"] .lb-pill.rood').count() === 0, 'geen einde-logboek meer: een lesuur met enkel een begin is in orde');
   await p.click('[data-tab="klaslijst"]'); await p.waitForSelector('#kl-bestand');
   await p.fill('#kl-jaar', '2026-2027');
   await p.setInputFiles('#kl-bestand', __dirname + '/voorbeeld-klaslijst-2026.xlsx');
@@ -86,8 +90,7 @@ const DB = {
   check(d[LB] && d[LB].opstart.dag === 'MA' && d[LB].opstart.coach === 'Van Huffel E.', 'opstart bewaard');
   check(JSON.stringify(d[LB].kijkers) === '["an@svsl.be"]', 'vakleerkracht mag meelezen');
   check(await p.locator('.lb-stappen').count() === 0, 'stappenplan nog niet zichtbaar voor het begin-logboek');
-  check(await p.locator('.lb-ltab').count() === 4 && (await p.textContent('.lb-ltab[aria-selected="true"]')).includes('Begin lesuur 1') && await p.locator('.lb-ltab.ok[data-lbtab="opstart"]').count() === 1, 'logboek in 4 tabbladen; na de opstart staat ‘Begin lesuur 1’ open');
-  await p.click('.lb-ltab[data-lbtab="einde"]'); check((await p.textContent('#lb-paneel')).includes('Vul eerst het begin van lesuur 1'), 'einde lesuur is vergrendeld tot het begin ingevuld is');
+  check(await p.locator('.lb-ltab').count() === 3 && await p.locator('.lb-ltab[data-lbtab="einde"]').count() === 0 && (await p.textContent('.lb-ltab[aria-selected="true"]')).includes('Begin lesuur 1') && await p.locator('.lb-ltab.ok[data-lbtab="opstart"]').count() === 1, 'logboek in 3 tabbladen (geen einde meer); na de opstart staat ‘Begin lesuur 1’ open');
   await p.click('.lb-ltab[data-lbtab="opstart"]'); await p.click('#lb-opstart-wijzig'); await p.waitForSelector('#lb-opstart');
   check(await p.inputValue('#m-dag-0') === 'MA' && await p.inputValue('#motivatie') === 'Ik hou van speurwerk.', 'opstart wijzigen: bewaarde antwoorden staan al ingevuld');
   await p.fill('#motivatie', 'Ik hou van speurwerk en proeven.'); await p.click('#lb-opstart button[type=submit]'); await p.waitForSelector('#lb-begin');
@@ -98,9 +101,9 @@ const DB = {
   check(await p.locator('#lb-begin input[name="stappen"]:checked').count() === 0 && await p.locator('#lb-begin #weet').count() === 1 && await p.locator('#lb-begin #schatting').count() === 1, 'begin lesuur 1: plannen (wat weet ik, opdracht, schatting) en TASC-stappen niet vooraf aangevinkt');
   for (const [id, v] of [['weet', 'Inkt bestaat uit kleurstoffen.'], ['opdracht', 'De dader vinden.'], ['eerst', 'Materiaal klaarzetten.'], ['schatting', '3 lesuren']]) await p.fill('#' + id, v);
   await p.check('#stappen-0'); await p.check('#stappen-1');
-  await p.click('#lb-begin button[type=submit]'); await p.waitForSelector('#lb-einde');
+  await p.click('#lb-begin button[type=submit]'); await p.waitForSelector('.lb-nu');
   d = await fakedb(p); check(d[LB].lessen[0].begin.weet === 'Inkt bestaat uit kleurstoffen.' && d[LB].lessen[0].begin.schatting === '3 lesuren', 'de planning wordt bij het begin van het lesuur bewaard');
-  check((await p.textContent('.lb-ltab[aria-selected="true"]')).includes('Einde lesuur 1') && await p.locator('.lb-ltab.ok[data-lbtab="begin"]').count() === 1, 'na het begin staat ‘Einde lesuur 1’ open');
+  check((await p.textContent('.lb-nu')).includes('Lesuur 1 gestart') && await p.locator('.lb-ltab.ok[data-lbtab="begin"]').count() === 1 && await p.locator('#lb-einde').count() === 0, 'na het begin: geen einde meer, enkel ‘werk verder aan je project’');
   check(await p.locator('[data-ld], .lb-vinklijst').count() === 0, 'de leidraad wordt niet meer afgevinkt in het logboek');
   check(await p.locator('.lb-naarproject a[href="#p-wetenschappen"]').count() >= 1 && await p.locator('[data-ldlink]').count() === 1, 'na het begin-logboek: link naar het project en (optioneel) naar de leidraad');
   d = await fakedb(p); check(!d['logboeken/peeters.lien@svsl.be__wetenschappen'].lessen[0].leidraad, 'de leidraad komt niet in het logboek');
@@ -110,22 +113,20 @@ const DB = {
   check(await p.locator('.ptab-log[href="#logboek-wetenschappen"]').count() === 1, 'tabblad naar mijn logboek');
   check((await p.textContent('#tp-start .stapnav')).includes('Volgende stap: Werkbundel') && (await p.textContent('.ptab[data-tab="werkbundel"]')).includes('🔒'), 'werkbundel op slot tot de leerkaarten gelezen zijn');
   check(await p.locator('.les.lb-slot').count() === 2, 'projectpagina: lesuur 1 open, 2 en 3 vergrendeld');
-  check((await p.textContent('.lb-projectblok')).includes('Logboek einde les invullen') && await p.locator('.lb-zweef').count() === 1, 'projectpagina: knop ‘Logboek einde les invullen’');
+  check((await p.textContent('.lb-projectblok')).includes('open tot het einde van de dag') && await p.locator('.lb-zweef').count() === 0, 'projectpagina: project open tot het einde van de dag, geen knop voor een einde-logboek');
   await p.goto(B + '#start'); await wacht(800);
   check(p.url().endsWith('#logboek-wetenschappen'), 'wie zijn project sluit, komt terug in zijn logboek');
-  await p.goto(B + '#logboek-wetenschappen'); await p.waitForSelector('#lb-einde');
+  await p.goto(B + '#logboek-wetenschappen'); await p.waitForSelector('.lb-nu');
   await p.goto(B + '#start'); await wacht(900);
   check(p.url().endsWith('#logboek-wetenschappen'), 'eerste pagina: leerling met een project ziet meteen zijn logboek');
   check(await p.locator('.deur').count() === 0 && await p.locator('.lb-ander, #pl-ander').count() === 0, 'geen projectkaders op de eerste pagina en niet meer van project wisselen');
   await p.goto(B + '#logboek'); await p.waitForSelector('.lb-kaart');
   check((await p.textContent('.lb-kaart')).includes('bezig'), 'mijn logboek: project staat op bezig');
-  await p.goto(B + '#logboek-wetenschappen'); await p.waitForSelector('#lb-einde');
-  check(await p.locator('#lb-einde #weet, #lb-einde #schatting').count() === 0, 'einde lesuur 1: enkel terugblikken');
-  for (const [id, v] of [['ideeen', 'Chromatografie, vingerafdrukken.'], ['besteIdee', 'Chromatografie'], ['reden', 'Goed gepland.'], ['verloop', 'Vlot.']]) await p.fill('#' + id, v);
-  await p.check('#tijd-0');
-  await p.click('#lb-einde button[type=submit]'); await p.waitForSelector('#lb-begin');
-  check((await p.textContent('.lb-ltab[aria-selected="true"]')).includes('Begin lesuur 2'), 'na het einde van lesuur 1 volgt vanzelf ‘Begin lesuur 2’');
-  check((await p.textContent('#lb-begin button[type=submit]')).includes('lesuur 2'), 'na het einde-logboek start lesuur 2');
+  await p.goto(B + '#logboek-wetenschappen'); await p.waitForSelector('.lb-nu');
+  check(await p.locator('#lb-begin').count() === 0, 'één begin per dag: dezelfde dag blijft het project open');
+  await gisteren(p, LB); await p.goto(B + '#logboek-wetenschappen'); await p.reload(); await p.waitForSelector('#lb-begin');
+  check((await p.textContent('.lb-ltab[aria-selected="true"]')).includes('Begin lesuur 2') && (await p.textContent('#lb-begin button[type=submit]')).includes('lesuur 2'), 'de volgende CSF-dag: vanzelf ‘Begin lesuur 2’');
+  check(await p.locator('#lb-begin #gedaan').count() === 1 && await p.locator('#lb-begin #ideeen').count() === 1 && await p.locator('#lb-begin #besteIdee').count() === 1 && await p.locator('#lb-begin input[name="geslaagd"]').count() === 2, 'begin lesuur 2: terugblik op vorige keer en de ideeën');
 
   console.log('3. Coach: feedback geven');
   await aanmelden(p, '#dashboard', ELS);
@@ -167,13 +168,12 @@ const DB = {
   await p.waitForSelector('.lb-vragen .lb-pill.oranje');
   d = await fakedb(p); const VR = Object.entries(d).filter(([k]) => k.startsWith('vragen/'));
   check(VR.length === 1 && VR[0][1].open === true && VR[0][1].coach === 'els@svsl.be' && VR[0][1].project === 'wetenschappen', 'vraag aan de coach bewaard');
-  await p.fill('#gemist', 'Breuken'); await p.fill('#ingehaald', 'Cursus lezen.'); await p.check('#stappen-0'); await p.fill('#plan', 'Chromatogrammen meten.'); await p.fill('#vraagCoach', 'Mag ik met een vergrootglas werken?');
-  await p.click('#lb-begin button[type=submit]'); await p.waitForSelector('#lb-einde');
-  await p.fill('#gedaan', 'Drie chromatogrammen gemaakt.'); await p.check('#vragen-1'); await p.check('#geslaagd-0');
-  await p.click('#lb-einde button[type=submit]'); await wacht(200);
-  check(await p.locator('#geslaagdWaarom.lb-mist, .lb-mist #geslaagdWaarom').count() + await p.locator('.lb-mist').count() > 0 && await p.locator('#lb-naar-afsluiten').count() === 0, 'eigen feedback bij geslaagd of niet geslaagd is verplicht');
-  await p.fill('#geslaagdWaarom', 'Ik werkte rustig door en volgde mijn planning.'); await p.fill('#vraagCoach', 'Hoe lang moet mijn rapport zijn?');
-  await p.click('#lb-einde button[type=submit]'); await p.waitForSelector('#lb-naar-afsluiten');
+  await p.fill('#gedaan', 'Drie chromatogrammen gemaakt.'); await p.check('#geslaagd-0'); await p.fill('#ideeen', 'Chromatografie, vingerafdrukken.'); await p.fill('#besteIdee', 'Chromatografie');
+  await p.fill('#gemist', 'Breuken'); await p.fill('#ingehaald', 'Cursus lezen.'); await p.check('#vragen-1'); await p.check('#stappen-0'); await p.fill('#plan', 'Chromatogrammen meten.'); await p.fill('#vraagCoach', 'Hoe lang moet mijn rapport zijn?');
+  await p.click('#lb-begin button[type=submit]'); await wacht(200);
+  check(await p.locator('.lb-mist').count() > 0 && await p.locator('.lb-nu').count() === 0, 'eigen feedback bij geslaagd of niet geslaagd is verplicht');
+  await p.fill('#geslaagdWaarom', 'Ik werkte rustig door en volgde mijn planning.');
+  await p.click('#lb-begin button[type=submit]'); await p.waitForSelector('#lb-naar-afsluiten');
   await p.click('#lb-naar-afsluiten'); await p.waitForSelector('#lb-afsluit');
   await p.check('#tijd-0'); await p.fill('#reden', 'Goed gepland.'); await p.check('#oordeel-1'); await p.check('#ef-0');
   await p.fill('#presentatie', 'Getuigenis van 2 minuten.'); await p.check('#structuur-0'); await p.check('#verzorgd-0');
@@ -181,17 +181,16 @@ const DB = {
   await p.click('#lb-afsluit button[type=submit]'); await p.waitForSelector('.lb-melding.groen');
   d = await fakedb(p);
   check(d[LB].status === 'afgerond' && d[LB].lessen.length === 2 && d[LB].afsluiting.ef[0] === 'Ik schat mijn tijd goed in.', 'project afgerond met reflectie');
-  check(d[LB].lessen[1].einde.geslaagdWaarom.includes('rustig') && Object.values(d).some(v => v && v.tekst === 'Lesuur 2: Hoe lang moet mijn rapport zijn?' && v.open === true) && Object.values(d).some(v => v && v.tekst === 'Lesuur 2: Mag ik met een vergrootglas werken?'), 'vraag uit het logboek komt bij de open vragen van de coach');
+  check(d[LB].lessen[1].begin.geslaagdWaarom.includes('rustig') && d[LB].lessen[1].begin.vragen === 'NEEN' && d[LB].lessen[1].begin.ideeen.includes('Chromatografie') && Object.values(d).some(v => v && v.tekst === 'Lesuur 2: Hoe lang moet mijn rapport zijn?' && v.open === true), 'terugblik in het begin bewaard; vraag uit het logboek komt bij de open vragen van de coach');
 
   console.log('4b. Coach beantwoordt de vraag');
   await aanmelden(p, '#dashboard', ELS); await p.waitForSelector('[data-tab="vragen"]');
-  check((await p.textContent('[data-tab="vragen"]')).includes('(3)'), 'tabblad open vragen toont het aantal');
+  check((await p.textContent('[data-tab="vragen"]')).includes('(2)'), 'tabblad open vragen toont het aantal');
   check(await p.locator('.db-rij[data-ll="peeters.lien@svsl.be"] .lb-pill.turkoois').count() === 1, 'overzicht toont de open vraag');
   await p.click('[data-tab="vragen"]'); await p.waitForSelector('.lb-vraagkaart');
   check((await p.textContent('.lb-vraagkaart')).includes('rode inkt'), 'coach ziet de vraag');
   await p.locator('.lb-vraagkaart textarea').first().fill('Ja, vergelijk ze met de blauwe.'); await p.locator('[data-antw]').first().click(); await wacht(600);
   await p.locator('.lb-vraagkaart textarea').first().fill('Eén A4 is genoeg.'); await p.locator('[data-antw]').first().click(); await wacht(600);
-  await p.locator('.lb-vraagkaart textarea').first().fill('Ja, dat mag.'); await p.locator('[data-antw]').first().click(); await wacht(600);
   check((await p.textContent('#db-inhoud')).includes('geen open vragen') && !(await p.textContent('[data-tab="vragen"]')).includes('('), 'vraag beantwoord en gesloten');
   await aanmelden(p, '#logboek', LIEN); await p.waitForSelector('.lb-kaart');
   check((await p.textContent('.lb-melding.groen')).includes('beantwoordde je vraag'), 'leerling ziet dat er een antwoord is');
@@ -215,7 +214,7 @@ const DB = {
 
   await aanmelden(p, '#logboek', { uid:'m', email:'mo@svsl.be', displayName:'Mo Claes' });
   await p.waitForSelector('.lb-kaart');
-  check((await p.textContent('.lb-melding.rood')).includes('Vergeet niet tijdig je logboek aan te vullen'), 'leerling met ontbrekend logboek ziet de herinnering in de site');
+  check(await p.locator('.lb-melding.rood').count() === 0, 'een vorig lesuur zonder einde geeft geen rode melding meer');
 
   console.log('5a. Na het aanmelden: eerst het logboek');
   const KOBE = { uid:'k', email:'kobe@svsl.be', displayName:'Kobe Janssens' };

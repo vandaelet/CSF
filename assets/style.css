@@ -638,3 +638,4 @@ html { scroll-padding-top:96px; }
 /* dashboard: keuze voor het wekelijkse Smartschoolbericht */
 .db-weekbericht { margin:22px 0 0; padding-top:12px; border-top:1px solid var(--rand); font-size:.9rem; }
 .db-weekbericht .lb-chip { font-weight:400; }
+.lb-les-kol.een { grid-template-columns:1fr; }

@@ -90,7 +90,7 @@ function verzamel(leerlingen, logboeken, voorkeuren, van, tot) {
       var hier = ms.filter(function (m) { return m.dag === dc; });
       if (!hier.length && ms.length === 1) hier = ms;
       var item = { leerling: l.naam || lb.naam || lb.leerling, klas: l.klas || (o.klas || ""), datum: vorige ? vorige.datum : "", project: lb.project, projectnaam: lb.projectnaam || lb.project,
-        gemist: b.gemist, ingehaald: b.ingehaald || "", vragen: (les.einde || {}).vragen || "" };
+        gemist: b.gemist, ingehaald: b.ingehaald || "", vragen: b.vragen || (les.einde || {}).vragen || "" };
       var metMail = hier.filter(function (m) { return m.email; });
       if (!metMail.length) { onbekend.push(Object.assign({ reden: hier.length ? "leerkracht zonder e-mailadres (" + (hier[0].leerkracht || "?") + ")" : "geen les op " + (dc || "?") + " in de opstart" }, item)); return; }
       metMail.forEach(function (m) {

@@ -132,18 +132,17 @@ Elke coach heeft een eigen testleerling (`test--<e-mail van de coach>`). Open Da
 Leerlingen en leerkrachten melden zich aan met hun schoolaccount (@svsl.be). De projecten blijven openbaar; het logboek, het dashboard en de coachfiches vragen aanmelden.
 
 **Leerling** (`Mijn logboek`, of de knop op een projectpagina):
-0. **Bij het aanmelden** (één keer per dag): de vraag ‘Vul je logboek in’. ‘Ja, ik vul het nu in’ brengt de leerling naar zijn logboek. ‘Neen, ik moet mijn logboek niet aanvullen deze les’ wordt bewaard: de coach ziet die dagen in het logboek, en die dag volgt geen uitroepteken en geen herinneringsmail. Op de projectpagina staat tijdens een lesuur de knop ‘Logboek einde les invullen’.
+0. **Bij het aanmelden** (één keer per dag): de vraag ‘Vul je logboek in’. ‘Ja, ik vul het nu in’ brengt de leerling naar zijn logboek. ‘Neen, ik moet mijn logboek niet aanvullen deze les’ wordt bewaard: de coach ziet die dagen in het logboek, en die dag volgt geen uitroepteken en geen herinneringsmail.
 1. **Opstart** (één keer per project): klas, vak, vakleerkracht, dag, lesuur, voorziene tijd, motivatie en afgesproken evaluatie.
-2. **Begin van elk lesuur**: TASC-stappen en plan. Pas daarna verschijnt het stappenplan van dat lesuur. Op de projectpagina blijven de volgende lesuren vergrendeld.
-3. **Einde van elk lesuur**: in lesuur 1 de uitwerking en de evaluatie, daarna de ingehaalde leerstof. Een nieuw lesuur start pas als het einde van het vorige ingevuld is.
-4. **Afsluiting**: evaluatie en reflectie (met de executieve functies om aan te vinken).
-5. **Feedback**: heeft de coach feedback gegeven, dan ziet de leerling die bij de volgende aanmelding. Hij kan pas verder als hij bevestigt dat hij ze gelezen heeft.
+2. **Begin van elk lesuur** (enkel nog het begin, geen einde): vanaf lesuur 2 eerst een korte terugblik op vorige keer (wat deed ik, was mijn manier van werken geslaagd en waarom; in lesuur 2 ook mijn ideeën en het beste idee), dan de gemiste leerstof en het plan voor vandaag. Pas daarna gaat het project open, tot het einde van die dag. Eén begin per dag.
+3. **Zelfevaluatie**: op het einde van het project (met de executieve functies om aan te vinken).
+4. **Feedback**: heeft de coach feedback gegeven, dan ziet de leerling die bij de volgende aanmelding. Hij kan pas verder als hij bevestigt dat hij ze gelezen heeft.
 
 **Coach** (`Dashboard coaches`):
-- **Tekens in het overzicht**: een groen vinkje ✓ betekent dat het logboek in orde is. Een rood uitroepteken ! betekent dat de leerling online was op zijn CSF-dag zonder logboek in te vullen, of dat een einde-logboek ontbreekt. Een coach ziet eerst zijn eigen leerlingen. Kies ‘Alle coaches’ om iedereen te zien.
+- **Tekens in het overzicht**: een groen vinkje ✓ betekent dat het logboek in orde is. Een rood uitroepteken ! betekent dat de leerling online was op zijn CSF-dag zonder logboek in te vullen (geen begin ingevuld). Een coach ziet eerst zijn eigen leerlingen. Kies ‘Alle coaches’ om iedereen te zien.
 - **Projecten**: pas per project de sterren, de voorziene tijd en de inleidende teksten aan (korte inhoud, voor wie, omschrijving, doel). De site toont meteen de nieuwe versie. Met ‘Zet terug naar het origineel’ geldt weer de tekst uit het projectbestand. De werkbundel en de lesplanning veranderen niet.
 - **Open vragen**: een leerling stelt onderaan zijn projectvenster een vraag aan zijn coach. De coach beantwoordt ze in het tabblad Open vragen. De leerling ziet het antwoord bij zijn volgende aanmelding.
-- **Overzicht** van alle leerlingen. Een ontbrekend einde-logboek staat in het **rood**. Klik op een leerling om het volledige logboek te lezen en feedback te geven.
+- **Overzicht** van alle leerlingen. Klik op een leerling om het volledige logboek te lezen en feedback te geven.
 - **Kopieer overzicht voor Google Sheets** (plakken met Ctrl+V) of download het overzicht of alle lesuren als CSV.
 - **Klaslijsten**: vink aan wie CSF volgt en kies een coach (zie hieronder).
 - **CSF-leerlingen**: zet ‘Logboek elke les’ aan of uit (herinnering per e-mail), wijzig de coach en vul het e-mailadres van de vakleerkracht in. Dat kan je doorheen het jaar wijzigen. Een leerling die niet op de klaslijst staat, voeg je hier met de hand toe.
@@ -171,7 +170,7 @@ De klaslijsten staan enkel in Firebase, nooit op GitHub. Zet een echte klaslijst
 
 ## Herinnering per e-mail
 
-Een leerling met **Logboek elke les** aangevinkt (tabblad CSF-leerlingen) krijgt een e-mail als hij na zijn CSF-les het logboek niet volledig invulde. De mail vertrekt elke schooldag rond 16 uur. De CSF-dag komt uit de opstart van zijn logboek. Op de Chromebook verschijnt de mail als melding van Gmail. In de site ziet hij bovendien een rode melding tot zijn logboek in orde is.
+Een leerling met **Logboek elke les** aangevinkt (tabblad CSF-leerlingen) krijgt een e-mail als hij op zijn CSF-dag het begin van zijn logboek niet invulde. De mail vertrekt elke schooldag rond 16 uur. De CSF-dag komt uit de opstart van zijn logboek. Op de Chromebook verschijnt de mail als melding van Gmail. In de site ziet hij bovendien een rode melding tot zijn logboek in orde is.
 
 Vink je ‘Logboek elke les’ uit, dan vult de leerling zijn logboek nog in. Hij krijgt dan geen herinnering en een ontbrekend logboek staat niet in het rood.
 

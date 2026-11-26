@@ -2,7 +2,7 @@
    CSF-PORTAAL: aanmelden met het schoolaccount, digitaal logboek en coachdashboard.
    Werkt enkel als portaal-config.js een Firebase-koppeling bevat.
    - #logboek               overzicht van mijn projecten (leerling)
-   - #logboek-<project-id>  logboek van één project: opstart, begin en einde per lesuur, evaluatie en reflectie
+   - #logboek-<project-id>  logboek van één project: opstart, begin per lesuur (met terugblik), zelfevaluatie
    - #dashboard             coaches: overzicht, leerlingen, feedback, export · beheerder: coaches en coachcode
    Gegevens (Firestore): leerlingen/<e-mail> (CSF-leerlingen), klaslijst/<naamsleutel> (alle leerlingen van de school),
    coaches/<e-mail>, beheerders/<e-mail>, logboeken/<e-mail>__<project-id>, feedback/<id>, aanmeldingen/<e-mail>,
@@ -405,27 +405,35 @@
     return tabel([rij("Klas", o.klas), (o.momenten && o.momenten.length ? rij("Lessen die ik verlaat", o.momenten.map(momentTekst)) : rij("Uit de les van", o.vakleerkracht) + rij("Vak", o.vak) + rij("Moment", (o.dag || "") + (o.lesuur ? " · lesuur " + o.lesuur : ""))),
       rij("Coach", o.coach), rij("Voorziene tijd", o.voorzieneTijd), rij("Motivatie", o.motivatie), rij("Afgesproken evaluatie", o.evaluatieExtra || (o.evaluatieGelezen && o.evaluatieGelezen.length ? "criteria van het project genoteerd" : "")), rij("Link naar het project", o.link)]);
   }
-  /* één lesuur als kaart: begin links, einde rechts (de leidraad hoort niet meer in het logboek) */
+  /* één lesuur als kaart. Nieuw: enkel een begin (terugblik op vorige keer + plan voor vandaag).
+     Oudere lesuren met een einde blijven leesbaar in twee kolommen. */
   function lesHtml(l) {
     var b = l.begin || {}, e = l.einde || {}, eerste = l.nr === 1;
-    /* oudere logboeken bewaarden de planning nog bij het einde */
     var g = function (k) { return b[k] != null && b[k] !== "" ? b[k] : e[k]; };
-    var werkwijze = e.geslaagd ? '<span class="lb-pill ' + (/NIET/.test(e.geslaagd) ? "rood" : "groen") + '">' + esc(e.geslaagd.toLowerCase()) + "</span>" : "";
+    var gs = b.geslaagd || e.geslaagd;
+    var werkwijze = gs ? '<span class="lb-pill ' + (/NIET/.test(gs) ? "rood" : "groen") + '">' + esc(gs.toLowerCase()) + "</span>" : "";
     var tasc = b.stappen && b.stappen.length ? '<div class="lb-r"><dt>TASC-stappen</dt><dd>' + chips(b.stappen) + "</dd></div>" : "";
-    var beginDl = (eerste
+    var plan = (eerste
       ? tabel([rij("Wat weet ik al?", g("weet")), rij("De opdracht", g("opdracht")), rij("Nodig om te starten", g("nodig")), rij("Wat doe ik eerst?", g("eerst")), tasc,
           rij("Voorziene tijd", b.minuten ? b.minuten + " minuten" : ""), rij("Totaalproject geschat op", g("schatting")), rij("Vraag aan de coach", b.vraagCoach)])
-      : tabel([rij("Gemiste leerstof", g("gemist")), rij("Zo haal ik ze in", g("ingehaald")), rij("Plan voor vandaag", b.plan), tasc,
-          rij("Voorziene tijd", b.minuten ? b.minuten + " minuten" : ""), rij("Vraag aan de coach", b.vraagCoach)])) || '<p class="hint">Niets ingevuld.</p>';
-    var eindeDl = !l.einde ? '<p class="hint">Nog niet ingevuld.</p>' : eerste
-      ? tabel([rij("Mijn ideeën", e.ideeen), rij("Het beste idee", e.besteIdee), rij("Genoeg tijd?", e.tijd), rij("Reden", e.reden), rij("Moeilijk", e.moeilijk), rij("Zo verliep de eerste sessie", e.verloop), rij("Vraag aan de coach", e.vraagCoach)])
-      : tabel([rij("Wat ik vandaag deed", e.gedaan), e.geslaagd ? '<div class="lb-r"><dt>Mijn manier van werken</dt><dd>' + werkwijze + "</dd></div>" : "", rij("Mijn eigen feedback", e.geslaagdWaarom),
-          rij("Nog vragen", e.vragen), rij("Vragen gesteld", e.via), rij("Genoeg tijd?", e.tijd), rij("Reden", e.reden), rij("Moeilijk", e.moeilijk), rij("Vraag aan de coach", e.vraagCoach)]);
-    return '<article class="lb-les"><header class="lb-les-kop"><span class="lb-les-nr">Lesuur ' + l.nr + '</span><span class="lb-les-dat">' + datum(l.datum) + "</span>" +
+      : tabel([rij("Gemiste leerstof", g("gemist")), rij("Zo haal ik ze in", g("ingehaald")), rij("Nog vragen over de gemiste leerstof", b.vragen), rij("Vragen gesteld", b.via),
+          rij("Plan voor vandaag", b.plan), tasc, rij("Voorziene tijd", b.minuten ? b.minuten + " minuten" : ""), rij("Vraag aan de coach", b.vraagCoach)])) || '<p class="hint">Niets ingevuld.</p>';
+    var kop = '<article class="lb-les"><header class="lb-les-kop"><span class="lb-les-nr">Lesuur ' + l.nr + '</span><span class="lb-les-dat">' + datum(l.datum) + "</span>" +
       (l.ander ? '<span class="hint">bij het vorige project ' + esc(String(l.ander).split(":")[0]) + "</span>" : "") +
-      '<span class="lb-les-st">' + (l.einde ? werkwijze || '<span class="lb-pill groen">ingevuld</span>' : '<span class="lb-pill oranje">einde ontbreekt</span>') + "</span></header>" +
-      '<div class="lb-les-kol"><section><h5>Begin van het lesuur</h5>' + beginDl + "</section><section><h5>Einde van het lesuur</h5>" + eindeDl + "</section></div></article>";
+      '<span class="lb-les-st">' + (werkwijze || '<span class="lb-pill groen">ingevuld</span>') + "</span></header>";
+    if (l.einde) {
+      var eindeDl = eerste
+        ? tabel([rij("Mijn ideeën", e.ideeen), rij("Het beste idee", e.besteIdee), rij("Genoeg tijd?", e.tijd), rij("Reden", e.reden), rij("Moeilijk", e.moeilijk), rij("Zo verliep de eerste sessie", e.verloop), rij("Vraag aan de coach", e.vraagCoach)])
+        : tabel([rij("Wat ik vandaag deed", e.gedaan), e.geslaagd ? '<div class="lb-r"><dt>Mijn manier van werken</dt><dd>' + werkwijze + "</dd></div>" : "", rij("Mijn eigen feedback", e.geslaagdWaarom),
+            rij("Nog vragen", e.vragen), rij("Vragen gesteld", e.via), rij("Genoeg tijd?", e.tijd), rij("Reden", e.reden), rij("Moeilijk", e.moeilijk), rij("Vraag aan de coach", e.vraagCoach)]);
+      return kop + '<div class="lb-les-kol"><section><h5>Begin van het lesuur</h5>' + plan + "</section><section><h5>Einde van het lesuur</h5>" + eindeDl + "</section></div></article>";
+    }
+    var terug = tabel([rij("Vorige keer deed ik", b.gedaan), b.geslaagd ? '<div class="lb-r"><dt>Mijn manier van werken</dt><dd>' + werkwijze + "</dd></div>" : "", rij("Omdat", b.geslaagdWaarom),
+      rij("Mijn ideeën", b.ideeen), rij("Het beste idee", b.besteIdee)]);
+    return kop + '<div class="lb-les-kol' + (terug ? "" : " een") + '">' + (terug ? "<section><h5>Terugblik op lesuur " + (l.nr - 1) + "</h5>" + terug + "</section>" : "") +
+      "<section><h5>Plan voor dit lesuur</h5>" + plan + "</section></div></article>";
   }
+
   function afsluitingHtml(a) {
     return tabel([rij("Tijd", a.tijd), rij("Reden", a.reden), rij("Moeilijk", a.moeilijk), rij("Het project vind ik", a.oordeel), rij("Tip voor de volgende leerling", a.aanrader),
       rij("Feedback voor de coach", a.feedbackCoach), rij("Hoe heb ik gewerkt?", a.ef), rij("Mijn presentatie", a.presentatie), rij("Duidelijke structuur", a.structuur),
@@ -526,7 +534,7 @@
         var opties = CSF.projecten.filter(function (p) { return P.ziet(p) && gedaan.indexOf(p.id) < 0 && !CSF.ui.isFiche(p); }).sort(function (a, b) { return (a.soort === "vak") - (b.soort === "vak") || CSF.ui.label(a).localeCompare(CSF.ui.label(b), "nl"); }).map(function (p) {
           return '<option value="' + esc(p.id) + '">' + esc((p.soort === "vak" ? CSF.ui.label(p) : "oefenproject") + " · " + p.naam.split(":")[0]) + "</option>"; }).join("");
         var vergeten = hu && st[0] === "rood";
-        doel.innerHTML = (vergeten ? '<div class="lb-melding rood"><b>Vergeet niet tijdig je logboek aan te vullen.</b> Vul eerst het einde van je vorige lesuur in.</div>' : "") +
+        doel.innerHTML = (vergeten ? '<div class="lb-melding rood"><b>Vergeet niet tijdig je logboek aan te vullen.</b> Vul het begin van je logboek in.</div>' : "") +
           (antw.length ? '<div class="lb-melding groen">Je coach beantwoordde je vraag. Open <a href="#logboek-' + esc(antw[0].project) + '">je project</a> om het antwoord te lezen.</div>' : "") +
           (fbOpen ? '<div class="lb-melding oranje">Je hebt ' + fbOpen + " nieuwe feedback van je coach. Open je project om ze te lezen.</div>" : "") +
           "<p>Coach: <b>" + esc(rol.leerling.coachNaam || "nog niet toegewezen") + "</b> · Klas: <b>" + esc(rol.leerling.klas || "–") + "</b></p>" +
@@ -619,19 +627,19 @@
     }).catch(function (e) { melding(doel, "Je logboek kon niet laden. (" + esc(e && e.message) + ")", "rood"); });
   }
 
-  /* ---------- het logboek in vier tabbladen: Opstart · Begin lesuur N · Einde lesuur N · Zelfevaluatie ----------
-     Het tabblad van de stap die nu aan de beurt is, staat open. Na het einde van lesuur N volgt vanzelf het begin van lesuur N+1. */
+  /* ---------- het logboek in drie tabbladen: Opstart · Begin lesuur N · Zelfevaluatie ----------
+     Het tabblad van de stap die nu aan de beurt is, staat open. Elke CSF-les vult de leerling enkel het begin in. */
   function logboekTabs(doel, p, id, lb, kopje, nArchief) {
     var ls = lb ? lb.lessen || [] : [], laatste = ls[ls.length - 1];
-    var staat = !lb ? "opstart" : lb.status === "afgerond" ? "klaar" : laatste && !laatste.einde ? "einde" : "begin";
-    var N = staat === "einde" ? laatste.nr : staat === "begin" ? ls.length + 1 : 0;
+    /* één begin per dag: wie vandaag al begon, heeft zijn project open tot het einde van de dag */
+    var staat = !lb ? "opstart" : lb.status === "afgerond" ? "klaar" : laatste && laatste.datum === vandaag() ? "vandaag" : "begin";
+    var N = staat === "vandaag" ? laatste.nr : staat === "begin" ? ls.length + 1 : 0;
     var tabs = [
       ["opstart", "Opstart", lb ? "ok" : "nu"],
-      ["begin", "Begin lesuur" + (N ? " " + N : ""), staat === "begin" ? "nu" : staat === "einde" ? "ok" : "dicht"],
-      ["einde", "Einde lesuur" + (N ? " " + N : ""), staat === "einde" ? "nu" : "dicht"],
-      ["eval", "Zelfevaluatie", staat === "klaar" ? "ok" : staat === "begin" && ls.length ? "kan" : "dicht"]
+      ["begin", "Begin lesuur" + (N ? " " + N : ""), staat === "begin" ? "nu" : staat === "vandaag" ? "ok" : "dicht"],
+      ["eval", "Zelfevaluatie", staat === "klaar" ? "ok" : ls.length ? "kan" : "dicht"]
     ];
-    var actief = staat === "opstart" ? "opstart" : staat === "klaar" ? "eval" : staat;
+    var actief = staat === "opstart" ? "opstart" : staat === "klaar" ? "eval" : "begin";
     var geschiedenis = (ls.length ? '<details class="lb-hist"><summary>Mijn lesuren (' + ls.length + ") · laatste bovenaan</summary>" + ls.slice().reverse().map(lesHtml).join("") + "</details>" : "") +
       (nArchief ? '<p class="lb-archieflink"><a href="#logboek">📁 Mijn vorige projecten (' + nArchief + ") terugbekijken</a></p>" : "");
     doel.innerHTML = kopje + '<div class="lb-ltabs" role="tablist">' + tabs.map(function (t, i) {
@@ -653,28 +661,24 @@
         if (staat === "klaar") return slot("Je project is afgerond. Je ingevulde lesuren vind je onderaan bij <b>Mijn lesuren</b>.");
         if (staat === "begin") return begin(paneel, p, id, ls, "", "", lb);
         var b = laatste.begin || {};
-        paneel.innerHTML = '<div class="lb-melding groen">✓ Je startte lesuur ' + N + (b.tijd ? " om " + String(b.tijd).slice(11, 16) : "") + '. Vul op het einde van het lesuur het tabblad <b>Einde lesuur ' + N + "</b> in.</div>" +
+        paneel.innerHTML = '<div class="lb-nu"><div><span class="lb-pill groen">✓ Lesuur ' + N + " gestart" + (b.tijd ? " om " + new Date(b.tijd).toTimeString().slice(0, 5) : "") + '</span><h3>Werk verder aan je project</h3><p class="hint">Je project staat open tot het einde van de dag. De volgende CSF-les vul je eerst een nieuw begin in.</p></div>' +
+          '<div class="lb-nu-acties lb-naarproject"><a class="btn" href="#p-' + esc(p.id) + '">Ga naar mijn project →</a><a class="lb-zacht" href="#p-' + esc(p.id) + '" data-ldlink="1">Leidraad van dit lesuur bekijken (mag)</a></div></div>' +
           tabel([rij("Wat weet ik al?", b.weet), rij("De opdracht", b.opdracht), rij("Nodig om te starten", b.nodig), rij("Wat doe ik eerst?", b.eerst), rij("Gemiste leerstof", b.gemist), rij("Zo haal ik ze in", b.ingehaald),
             rij("Plan voor vandaag", b.plan), rij("TASC-stappen", b.stappen), rij("Voorziene minuten", b.minuten), rij("Totaalproject geschat op", b.schatting), rij("Vraag aan mijn coach", b.vraagCoach)]) +
-          '<p><button type="button" class="btn" data-lbtab="einde">Naar einde lesuur ' + N + " →</button></p>";
+          '<p class="lb-afsluiten"><button type="button" class="btn licht" id="lb-naar-afsluiten" data-lbtab="eval">Mijn project is af → zelfevaluatie</button></p>';
         return;
-      }
-      if (t === "einde") {
-        if (staat === "einde") return einde(paneel, p, id, ls, "", "");
-        if (staat === "begin") return slot("Vul eerst het <b>begin van lesuur " + N + "</b> in. Daarna gaat je project open. Op het einde van het lesuur vul je hier het einde in.");
-        if (staat === "klaar") return slot("Je project is afgerond. Je ingevulde lesuren vind je onderaan bij <b>Mijn lesuren</b>.");
-        return slot("Vul eerst je <b>opstart</b> in.");
       }
       if (staat === "klaar") {
         paneel.innerHTML = (lb.goedgekeurd ? '<div class="lb-melding groen">Je coach keurde dit project goed op ' + datum(lb.goedgekeurdOp) + ". Het staat bij je vorige projecten. Proficiat!</div>" : '<div class="lb-melding groen">Je project is afgerond. Proficiat! Je coach moet het nog goedkeuren. Daarna kies je een nieuw project.</div>') +
           "<h3>Mijn zelfevaluatie</h3>" + afsluitingHtml(lb.afsluiting || {});
         return;
       }
-      if (staat === "begin" && ls.length) return afsluiten(paneel, p, id, "");
-      if (staat === "einde") return slot("Vul eerst het <b>einde van lesuur " + N + "</b> in. Is je project daarna af? Dan vul je hier je zelfevaluatie in.");
+      if (ls.length) return afsluiten(paneel, p, id, "");
       return slot("Op het einde van je project vul je hier je <b>zelfevaluatie</b> in.");
     };
-    doel.onclick = function (e) { var b = e.target.closest("[data-lbtab]"); if (b && doel.contains(b)) { e.preventDefault(); toon(b.dataset.lbtab); } };
+    doel.onclick = function (e) {
+      var ld = e.target.closest("[data-ldlink]"); if (ld) { try { sessionStorage.setItem("tab-" + p.id, "leidraad"); } catch (x) {} return; }
+      var b = e.target.closest("[data-lbtab]"); if (b && doel.contains(b)) { e.preventDefault(); toon(b.dataset.lbtab); } };
     toon(actief);
   }
 
@@ -741,7 +745,7 @@
 
   function begin(doel, p, id, ls, kopje, geschiedenis) {
     var n = ls.length + 1, eerste = n === 1;
-    /* begin = plannen; einde = terugblikken */
+    /* enkel een begin per lesuur: terugblik op vorige keer + plannen */
     var inhoud = '<p class="lb-vast">Datum: <b>' + datum(vandaag()) + "</b></p>" + (eerste
       ? "<h4>Ik plan mijn project</h4>" + veld("weet", "Wat weet ik al van dit onderwerp?", { lang: true, rijen: 2, verplicht: true }) +
         veld("opdracht", "Wat is de opdracht?", { lang: true, rijen: 2, verplicht: true }) +
@@ -749,8 +753,13 @@
         "<h4>Ik plan dit lesuur</h4>" + keuze("stappen", "Deze TASC-stappen zet ik vandaag", TASC1, { meer: true, verplicht: true, lijst: true }) +
         veld("minuten", "Ik voorzie hiervoor (minuten)", { type: "number", waarde: 50, verplicht: true }) +
         veld("schatting", "Ik schat dat ik mijn totaalproject kan afwerken in … (uur/minuten)", { verplicht: true })
-      : "<h4>Gemiste leerstof</h4>" + veld("gemist", "Vorige keer miste ik deze leerstof:", { lang: true, rijen: 2, verplicht: true, hint: "Miste je niets? Schrijf ‘niets’." }) +
+      : "<h4>Terugblik op lesuur " + (n - 1) + "</h4>" + veld("gedaan", "Vorige keer deed ik …", { lang: true, rijen: 2, verplicht: true }) +
+        keuze("geslaagd", "Mijn manier van werken was", ["GESLAAGD", "NIET GESLAAGD"], { verplicht: true }) +
+        veld("geslaagdWaarom", "… omdat", { lang: true, rijen: 2, verplicht: true, hint: "Wat hou ik zo? Wat doe ik vandaag anders?" }) +
+        (n === 2 ? veld("ideeen", "Welke ideeën bedacht ik voor mijn project?", { lang: true, rijen: 2, verplicht: true }) + veld("besteIdee", "Wat is het beste idee?", { lang: true, rijen: 2, verplicht: true }) : "") +
+        "<h4>Gemiste leerstof</h4>" + veld("gemist", "Vorige keer miste ik deze leerstof:", { lang: true, rijen: 2, verplicht: true, hint: "Miste je niets? Schrijf ‘niets’." }) +
         veld("ingehaald", "Zo haal ik ze zelfstandig in:", { lang: true, rijen: 2, verplicht: true }) +
+        keuze("vragen", "Ik heb nog vragen over de gemiste leerstof.", ["JA", "NEEN"], { verplicht: true }) + keuze("via", "Ik stel ze aan mijn vakleerkracht", ["via mail", "mondeling", "niet nodig"]) +
         "<h4>Ik plan dit lesuur</h4>" + veld("plan", "Wat ga ik vandaag doen?", { lang: true, verplicht: true }) +
         keuze("stappen", "Aan deze TASC-stappen werk ik vandaag", TASC2, { meer: true, verplicht: true, lijst: true }) +
         veld("minuten", "Projecttijd voor deze stappen (minuten)", { type: "number", waarde: 50, verplicht: true })) +
@@ -769,34 +778,7 @@
     });
   }
 
-  function einde(doel, p, id, ls, kopje, geschiedenis) {
-    var l = ls[ls.length - 1], n = l.nr, eerste = n === 1;
-    var inhoud = eerste
-      ? "<h4>Mijn ideeën</h4>" + veld("ideeen", "Welke ideeën bedacht ik? Noteer ze.", { lang: true, verplicht: true }) + veld("besteIdee", "Wat is het beste idee?", { lang: true, verplicht: true }) +
-        "<h4>Hoe ging het?</h4>" + keuze("tijd", "Ik had … om deze opdracht vandaag uit te voeren.", TIJD, { verplicht: true }) +
-        veld("reden", "De reden hiervoor is:", { lang: true, rijen: 2, verplicht: true }) + veld("moeilijk", "Dit was voor mij moeilijk:", { lang: true, rijen: 2 }) +
-        veld("verloop", "Zo verliep mijn eerste CSF-sessie:", { lang: true, rijen: 2, verplicht: true }) +
-        "<h4>Vragen</h4>" + veld("vraagCoach", "Mijn vraag aan mijn CSF-coach (mag leeg blijven)", { lang: true, rijen: 2, hint: "Je coach ziet je vraag meteen bij ‘Open vragen’ en antwoordt in je logboek." })
-      : "<h4>Wat heb ik gedaan?</h4>" + veld("gedaan", "Wat heb ik vandaag gedaan?", { lang: true, rijen: 2, verplicht: true }) +
-        "<h4>Hoe ging het?</h4>" + keuze("geslaagd", "Mijn manier van werken vind ik", ["GESLAAGD", "NIET GESLAAGD"], { verplicht: true }) +
-        veld("geslaagdWaarom", "Mijn eigen feedback: waarom vind ik dat? Wat hou ik zo, wat doe ik volgende keer anders?", { lang: true, rijen: 3, verplicht: true }) +
-        "<h4>Vragen</h4>" + keuze("vragen", "Ik had nog vragen over de gemiste leerstof.", ["JA", "NEEN"], { verplicht: true }) + keuze("via", "Ik stelde mijn vragen aan mijn vakleerkracht", ["via mail", "mondeling", "niet nodig"]) +
-        veld("vraagCoach", "Mijn vraag aan mijn CSF-coach (mag leeg blijven)", { lang: true, rijen: 2, hint: "Je coach ziet je vraag meteen bij ‘Open vragen’ en antwoordt in je logboek." });
-    doel.innerHTML = kopje + '<div class="lb-nu"><div><span class="lb-pill oranje">Lesuur ' + n + ' loopt</span><h3>Werk verder aan je project</h3>' +
-      '<p class="hint">Klaar? Sluit je project: je komt vanzelf terug in je logboek. Vul dan hieronder het einde van je logboek in.</p></div>' +
-      '<div class="lb-nu-acties lb-naarproject"><a class="btn" href="#p-' + esc(p.id) + '">Ga naar mijn project →</a><a class="lb-zacht" href="#p-' + esc(p.id) + '" data-ldlink="1">Leidraad van dit lesuur bekijken (mag)</a></div></div>' +
-      '<h3 class="lb-eindekop">Einde van lesuur ' + n + "</h3>" + formulier("lb-einde", inhoud, "Bewaar het einde van lesuur " + n) + geschiedenis;
-    var ldl = doel.querySelector("[data-ldlink]"); if (ldl) ldl.addEventListener("click", function () { try { sessionStorage.setItem("tab-" + p.id, "leidraad"); } catch (e) {} });
-    bij(doel.querySelector("#lb-einde"), function (d) {
-      d.tijdstip = nu();
-      /* een vraag aan de coach komt ook bij ‘Open vragen’ in het dashboard */
-      var vr = String(d.vraagCoach || "").trim().slice(0, 1000), ll = rol.leerling;
-      var vraagKlaar = vr ? F.setDoc(ref("vragen/" + nieuwId()), { leerling: mail(), naam: ll.naam || wieNaam(), klas: ll.klas || "", coach: ll.coach || "", coachNaam: ll.coachNaam || "",
-        project: p.id, projectnaam: p.naam, tekst: "Lesuur " + n + ": " + vr, datum: nu(), open: true, antwoord: "", gelezen: false }) : Promise.resolve();
-      var nieuw = ls.slice(); nieuw[nieuw.length - 1] = Object.assign({}, l, { einde: d });
-      return vraagKlaar.then(function () { return F.updateDoc(ref("logboeken/" + id), { lessen: nieuw }); });
-    });
-  }
+
 
   function afsluiten(doel, p, id, kopje) {
     var inhoud = "<h4>Evaluatie</h4>" + keuze("tijd", "Ik had hiervoor …", TIJD, { verplicht: true }) + veld("reden", "De reden hiervoor is:", { lang: true, rijen: 2, verplicht: true }) +
@@ -849,8 +831,8 @@
       lijst("logboeken", ["leerling", "==", mail()]).then(function (lbs) {
         var lb = lbs.filter(function (x) { return x._id === mail() + "__" + p.id; })[0] || null, ls = lb ? lb.lessen || [] : [], laatste = ls[ls.length - 1];
         var tekst = !lb ? "Je logboek voor dit project is nog niet gestart." : lb.status === "afgerond" ? "Je project is afgerond." :
-          laatste && !laatste.einde ? "Lesuur " + laatste.nr + " loopt. Vul op het einde van het lesuur je logboek in." : "Vul bij het begin van het lesuur je logboek in. Daarna verschijnt het stappenplan.";
-        var bezig = lb && lb.status !== "afgerond" && laatste && !laatste.einde;
+          laatste && laatste.datum === vandaag() ? "Lesuur " + laatste.nr + " loopt. Je project staat open tot het einde van de dag." : "Vul bij het begin van het lesuur je logboek in. Daarna verschijnt het stappenplan.";
+        var bezig = lb && lb.status !== "afgerond" && laatste && laatste.datum === vandaag();
         /* het project gaat pas open nadat het begin van het logboek van dit lesuur ingevuld is */
         var sectie = app.querySelector("section.vel");
         if (lb && lb.status !== "afgerond" && !bezig && sectie) {
@@ -859,8 +841,7 @@
           return;
         }
         if (!lb && sectie) { sectie.classList.add("lb-dicht"); vak.innerHTML = '<div class="lb-melding oranje"><b>Start eerst je logboek voor dit project.</b></div><a class="btn" href="#logboek-' + esc(p.id) + '">Naar mijn logboek</a>'; return; }
-        vak.innerHTML = "<p><b>Mijn logboek.</b> " + tekst + "</p>" + (bezig ? '<a class="btn" href="#logboek-' + esc(p.id) + '">Logboek einde les invullen</a>' : '<a class="btn" href="#logboek-' + esc(p.id) + '">Open mijn logboek</a>');
-        if (bezig) { var z = document.createElement("a"); z.className = "btn lb-zweef"; z.href = "#logboek-" + p.id; z.textContent = "Logboek einde les invullen"; blok.appendChild(z); }
+        vak.innerHTML = "<p><b>Mijn logboek.</b> " + tekst + "</p>" + ('<a class="btn licht" href="#logboek-' + esc(p.id) + '">Open mijn logboek</a>');
         if (lb && lb.status === "afgerond") return;
         app.querySelectorAll(".les[data-les]").forEach(function (el) {
           if (Number(el.dataset.les) > ls.length) {
@@ -934,8 +915,7 @@
     if (lb.status === "afgerond") return lb.goedgekeurd ? ["groen", "Goedgekeurd"] : ["oranje", "Afgerond · wacht op goedkeuring"];
     var ls = lb.lessen || [], l = ls[ls.length - 1];
     if (!l) return ["turkoois", "Opstart ingevuld"];
-    if (!l.einde) return l.datum >= vandaag() ? ["oranje", "Lesuur " + l.nr + " bezig"]
-      : ll && ll.herinnering === false ? ["oranje", "Einde-logboek niet ingevuld (lesuur " + l.nr + ")"] : ["rood", "Einde-logboek ontbreekt (lesuur " + l.nr + ")"];
+    if (l.datum >= vandaag()) return ["oranje", "Lesuur " + l.nr + " bezig"];
     return ["groen", "In orde · " + lu(ls.length)];
   }
   var RANG = { rood: 0, oranje: 1, turkoois: 2, groen: 3, grijs: 4 };
@@ -981,7 +961,7 @@
       return { l: l, lbs: lbs, hoofd: hoofd, st: st, laatste: laatste, fbOpen: fbOpen, fbAntw: fbAntw, vragen: vragen, teken: teken(l, hoofd, st) };
     });
   }
-  /* ✓ = logboek in orde · ! = online geweest op de CSF-dag zonder logboek, of einde-logboek ontbreekt */
+  /* ✓ = logboek in orde · ! = online geweest op de CSF-dag zonder (begin-)logboek */
   var DAGCODE = ["", "MA", "DI", "WOE", "DO", "VRIJ", ""];
   function teken(l, lb, st) {
     var gz = D.data.gezien.filter(function (x) { return x._id === l._id; })[0] || {}, nee = gz.antwoorden || {};
@@ -993,7 +973,7 @@
     if (st[0] === "rood") return ["uit", st[1]];
     if (bezoek && datums.indexOf(bezoek) < 0 && (!laatste || bezoek > laatste.datum))
       return ["uit", "Online geweest op " + datum(bezoek) + " zonder logboek"];
-    if (laatste && laatste.einde) return ["ok", "Logboek ingevuld op " + datum(laatste.datum)];
+    if (laatste) return ["ok", "Logboek ingevuld op " + datum(laatste.datum)];
     return ["", ""];
   }
   function tekenHtml(t) { return t[0] === "ok" ? '<span class="lb-teken ok" title="' + esc(t[1]) + '" aria-label="' + esc(t[1]) + '">✓</span>' : t[0] === "uit" ? '<span class="lb-teken uit" title="' + esc(t[1]) + '" aria-label="' + esc(t[1]) + '">!</span>' : ""; }
@@ -1029,7 +1009,7 @@
   function bolletjes(lb) {
     var ls = lb ? lb.lessen || [] : [];
     if (!ls.length) return '<span class="hint">–</span>';
-    return '<span class="lb-bol-rij" aria-label="' + ls.length + ' lesuren">' + ls.map(function (l, i) { var ok = !!l.einde; return '<span class="lb-bol ' + (ok ? "ok" : "half") + '" title="Lesuur ' + (i + 1) + " · " + datum(l.datum) + (ok ? " · ingevuld" : " · einde ontbreekt") + '"></span>'; }).join("") + '</span> <span class="hint">' + ls.length + "</span>";
+    return '<span class="lb-bol-rij" aria-label="' + ls.length + ' lesuren">' + ls.map(function (l, i) { var ok = true; return '<span class="lb-bol ' + (ok ? "ok" : "half") + '" title="Lesuur ' + (i + 1) + " · " + datum(l.datum) + (ok ? " · ingevuld" : " · einde ontbreekt") + '"></span>'; }).join("") + '</span> <span class="hint">' + ls.length + "</span>";
   }
   function tabOverzicht(z, doel) {
     var d = D.data, alle = rijen();
@@ -1045,7 +1025,7 @@
       d.coaches.map(function (c) { return '<option value="' + esc(c._id) + '"' + (D.coachFilter === c._id ? " selected" : "") + ">" + esc(c.naam || c._id) + "</option>"; }).join("") +
       '<option value="zonder"' + (D.coachFilter === "zonder" ? " selected" : "") + '>Zonder coach</option></select><select id="db-klas" aria-label="Klas"><option value="">Alle klassen</option>' + alle.map(function (x) { return x.l.klas || ""; }).filter(function (k, i, a) { return k && a.indexOf(k) === i; }).sort().map(function (k) { return '<option' + (D.klas === k ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("") + '</select><input type="search" id="db-zoek" placeholder="Zoek een leerling" value="' + esc(D.zoek) + '" aria-label="Zoek een leerling"><label class="lb-chip"><input type="checkbox" id="db-aandacht"' + (D.aandacht ? " checked" : "") + '><span>Enkel wie aandacht nodig heeft (' + alle.filter(aandacht).length + ")</span></label></div>" : "";
     var uit = r.filter(function (x) { return x.teken[0] === "uit"; }).length;
-    z.innerHTML = '<p class="hint lb-legende"><span class="lb-item"><span class="lb-teken ok">✓</span> in orde</span><span class="lb-item"><span class="lb-teken uit">!</span> logboek ontbreekt</span><span class="lb-item"><span class="lb-bol ok"></span> lesuur ingevuld</span><span class="lb-item"><span class="lb-bol half"></span> einde ontbreekt</span>' + (uit ? "<b>" + uit + " met een uitroepteken</b>" : "") + '<span class="lb-item">Klik op een leerling voor het logboek.</span></p>' +
+    z.innerHTML = '<p class="hint lb-legende"><span class="lb-item"><span class="lb-teken ok">✓</span> in orde</span><span class="lb-item"><span class="lb-teken uit">!</span> logboek ontbreekt</span><span class="lb-item"><span class="lb-bol ok"></span> lesuur ingevuld</span>' + (uit ? "<b>" + uit + " met een uitroepteken</b>" : "") + '<span class="lb-item">Klik op een leerling voor het logboek.</span></p>' +
       (rood ? '<div class="lb-melding rood">' + rood + (rood > 1 ? " leerlingen hebben" : " leerling heeft") + " een ontbrekend logboek.</div>" : "") + filters +
             '<div class="lb-tabelwrap"><table class="lb-overzicht"><thead><tr><th><span class="sr">Teken</span></th><th>Leerling</th><th>Klas</th><th>Coach</th><th>Project</th><th>Lesuren</th><th>Laatste logboek</th><th>Status</th><th>Feedback en vragen</th></tr></thead><tbody>' +
       (r.length ? r.map(function (x) {
@@ -1158,13 +1138,13 @@
     }));
   }
   function lesRijen() {
-    var kop = ["Leerling", "E-mail", "Project", "Lesuur", "Datum", "Stappen", "Minuten", "Plan", "Einde ingevuld", "Tijd", "Reden", "Moeilijk", "Gemiste leerstof", "Zo ingehaald", "Nog vragen", "Werkwijze", "Vandaag gedaan"];
+    var kop = ["Leerling", "E-mail", "Project", "Lesuur", "Datum", "Stappen", "Minuten", "Plan", "Einde ingevuld", "Tijd", "Reden", "Moeilijk", "Gemiste leerstof", "Zo ingehaald", "Nog vragen", "Werkwijze", "Gedaan (vorige keer)"];
     var out = [kop];
     D.data.logboeken.forEach(function (lb) {
       if (isTest(lb.leerling)) return;
       (lb.lessen || []).forEach(function (l) {
         var b = l.begin || {}, e = l.einde || {};
-        out.push([lb.naam || "", lb.leerling, lb.projectnaam, l.nr, l.datum, (b.stappen || []).join(" | "), b.minuten || "", b.plan || "", l.einde ? "ja" : "nee", e.tijd || "", e.reden || "", e.moeilijk || "", b.gemist || e.gemist || "", b.ingehaald || e.ingehaald || "", e.vragen || "", e.geslaagd || "", e.gedaan || ""]);
+        out.push([lb.naam || "", lb.leerling, lb.projectnaam, l.nr, l.datum, (b.stappen || []).join(" | "), b.minuten || "", b.plan || "", l.einde ? "ja" : "nee", e.tijd || "", e.reden || "", e.moeilijk || "", b.gemist || e.gemist || "", b.ingehaald || e.ingehaald || "", b.vragen || e.vragen || "", b.geslaagd || e.geslaagd || "", b.gedaan || e.gedaan || ""]);
       });
     });
     return out;
@@ -1194,7 +1174,7 @@
       (neeDagen.length ? '<p class="hint">Volgens de leerling geen logboek nodig op: ' + neeDagen.map(datum).join(", ") + ".</p>" : "") +
       (lbs.length ? lbs.map(function (lb) {
         var st = status(lb, l), pr = project(lb.project), res = (d.resultaten.filter(function (x) { return x._id === lb.leerling + "__" + lb.project; })[0]) || {};
-        var ls = lb.lessen || [], la = ls[ls.length - 1], nuBezig = lb.status !== "afgerond" && lb.status !== "geannuleerd" && la && !la.einde;
+        var ls = lb.lessen || [], la = ls[ls.length - 1], nuBezig = lb.status !== "afgerond" && lb.status !== "geannuleerd" && la && la.datum === vandaag();
         return '<section class="lb-proj"><div class="lb-proj-kop"><h4>' + esc(lb.projectnaam) + '</h4><span class="lb-pill ' + st[0] + '">' + esc(st[1]) + "</span>" +
             (nuBezig ? '<span class="lb-pill groen">● bezig in lesuur ' + la.nr + (la.datum ? " (" + datum(la.datum) + ")" : "") + "</span>" : "") + "</div>" +
           '<details class="lb-hist lb-opstart-boven"><summary>Opstart' + (lb.opstart && csfDagen(lb.opstart).length ? ' <span class="hint">· ' + esc((lb.opstart.momenten && lb.opstart.momenten.length ? lb.opstart.momenten.map(function (m) { return m.dag + " " + m.lesuur + "e uur"; }) : [lb.opstart.dag + (lb.opstart.lesuur ? " " + lb.opstart.lesuur + "e uur" : "")]).join(", ")) + "</span>" : !lb.opstart ? ' <span class="hint">· nog niet ingevuld</span>' : "") + "</summary>" + opstartHtml(lb.opstart || {}) + "</details>" +
@@ -1258,7 +1238,7 @@
 
   function tabLeerlingen(z, doel) {
     var d = D.data, ll = d.leerlingen.filter(function (l) { return l.actief !== false; }).sort(function (a, b) { return String(a.klas + a.naam).localeCompare(String(b.klas + b.naam), "nl"); });
-    z.innerHTML = '<p class="hint">Wijs elke leerling toe aan een coach. Dit kan je doorheen het jaar wijzigen. Vul bij ‘Vakleerkracht’ het e-mailadres in van de leerkracht wiens les de leerling verlaat: die leerkracht kan dan het logboek lezen. Nieuwe CSF-leerlingen vink je aan in het tabblad <b>Klaslijsten</b>.</p><p class="hint">Staat ‘Logboek elke les’ aangevinkt, dan krijgt de leerling een e-mail als hij na zijn CSF-les het logboek niet heeft ingevuld. Een ontbrekend logboek staat dan in het rood. Vink je het uit, dan vult de leerling zijn logboek nog in, maar krijgt hij geen herinnering.</p>' +
+    z.innerHTML = '<p class="hint">Wijs elke leerling toe aan een coach. Dit kan je doorheen het jaar wijzigen. Vul bij ‘Vakleerkracht’ het e-mailadres in van de leerkracht wiens les de leerling verlaat: die leerkracht kan dan het logboek lezen. Nieuwe CSF-leerlingen vink je aan in het tabblad <b>Klaslijsten</b>.</p><p class="hint">Staat ‘Logboek elke les’ aangevinkt, dan krijgt de leerling een e-mail als hij op zijn CSF-dag het begin van zijn logboek niet invulde. Vink je het uit, dan vult de leerling zijn logboek nog in, maar krijgt hij geen herinnering.</p>' +
       '<div class="lb-tabelwrap"><table class="lb-overzicht lb-bewerk"><thead><tr><th>Leerling</th><th>Klas</th><th>Coach</th><th>Vakleerkracht (e-mail)</th><th>Logboek elke les</th><th>Ziet</th><th></th></tr></thead><tbody>' +
       (ll.length ? ll.map(function (l, i) {
         return '<tr data-ll="' + esc(l._id) + '"><td><input type="text" id="ll-naam-' + i + '" value="' + esc(l.naam || "") + '" aria-label="Naam"><br><span class="hint">' + esc(l._id) + '</span></td><td><input type="text" id="ll-klas-' + i + '" value="' + esc(l.klas || "") + '" aria-label="Klas" size="5"></td><td>' +
@@ -1724,7 +1704,7 @@
       '</div><div class="lb-acties"><button type="button" class="btn" id="coach-voegtoe">Voeg coach toe</button><span class="fb" id="coach-fb2" aria-live="polite"></span></div>' +
       "<h3>Coachfiches</h3><p>" + (d.codeIngesteld ? '<span class="lb-pill groen">ingesteld</span> Coaches openen de coachfiches zonder code.' : '<span class="lb-pill oranje">nog niet ingesteld</span> Bewaar de coachcode één keer. Daarna openen coaches de coachfiches zonder code.') + "</p>" +
       '<div class="crij"><input type="password" id="code-in" autocomplete="off" aria-label="Coachcode" placeholder="Coachcode"><button type="button" class="btn" id="code-bewaar">Bewaar de coachcode</button><span class="fb" id="code-fb" aria-live="polite"></span></div>' +
-      "<h3>Herinnering per e-mail</h3><p class=\"hint\">Elke schooldag om 16 uur krijgt een leerling een e-mail als hij die dag CSF had en zijn logboek niet volledig invulde. Dat geldt enkel voor leerlingen met ‘Logboek elke les’ aangevinkt. Het script staat in de map <code>herinnering</code> (zie LEESMIJ.md).</p>" +
+      "<h3>Herinnering per e-mail</h3><p class=\"hint\">Elke schooldag om 16 uur krijgt een leerling een e-mail als hij die dag CSF had en het begin van zijn logboek niet invulde. Dat geldt enkel voor leerlingen met ‘Logboek elke les’ aangevinkt. Het script staat in de map <code>herinnering</code> (zie LEESMIJ.md).</p>" +
       '<label class="lb-chip" for="her-aan"><input type="checkbox" id="her-aan"' + (d.herinnering.aan ? " checked" : "") + "><span>Herinneringen versturen</span></label>" +
       '<div class="lb-veld"><label for="her-vrij">Vrije dagen en vakanties</label><textarea id="her-vrij" rows="5" placeholder="2026-11-02 2026-11-08&#10;2026-11-11">' + esc(d.herinnering.vrij || "") + '</textarea><span class="hint">Eén dag of periode per regel: een datum, of een begin- en einddatum. Op die dagen vertrekt geen herinnering.</span></div>' +
       '<div class="lb-acties"><button type="button" class="btn" id="her-bewaar">Bewaar</button><span class="fb" id="her-fb" aria-live="polite"></span></div>' +

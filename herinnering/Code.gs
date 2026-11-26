@@ -1,7 +1,7 @@
 /* =====================================================================
    CSF-portaal · herinnering per e-mail
    Elke schooldag om 16 uur: een leerling die vandaag CSF had (dag uit zijn
-   opstart) en zijn logboek niet volledig invulde, krijgt een e-mail.
+   opstart) en het begin van zijn logboek niet invulde, krijgt een e-mail.
    Enkel voor leerlingen met ‘Logboek elke les’ aangevinkt.
    Aan/uit en vrije dagen stel je in via Dashboard → Coaches en instellingen.
    Installeren: zie LEESMIJ.md, deel ‘Herinnering per e-mail’.
@@ -32,7 +32,7 @@ function stuurHerinneringen(enkelTonen) {
     MailApp.sendEmail({
       to: x.email,
       subject: "CSF: vergeet niet tijdig je logboek aan te vullen",
-      body: "Dag " + x.voornaam + ",\n\nVergeet niet tijdig je logboek aan te vullen.\nJe had vandaag CSF voor je project ‘" + x.projectnaam + "’.\nVul het einde van je lesuur nog in.\n\n" +
+      body: "Dag " + x.voornaam + ",\n\nVergeet niet tijdig je logboek aan te vullen.\nJe had vandaag CSF voor je project ‘" + x.projectnaam + "’.\nVul het begin van je logboek nog in.\n\n" +
             SITE + "#logboek-" + x.project + "\n\nJe CSF-coach",
       name: "CSF Campus Lievegem"
     });
@@ -51,7 +51,7 @@ function wieKrijgtHerinnering(leerlingen, logboeken, vandaag, dagcode, gezien) {
     var vandaagCsf = lopend.filter(function (lb) { return lb.opstart && (lb.opstart.momenten && lb.opstart.momenten.length ? lb.opstart.momenten.some(function (m) { return m.dag === dagcode; }) : lb.opstart.dag === dagcode); });
     if (!vandaagCsf.length) return;
     var inOrde = lopend.some(function (lb) {
-      return (lb.lessen || []).some(function (les) { return les.datum === vandaag && les.einde; });
+      return (lb.lessen || []).some(function (les) { return les.datum === vandaag; });   // enkel nog een begin per lesuur
     });
     if (inOrde) return;
     var lb = vandaagCsf[0], naam = String(l.naam || "");
