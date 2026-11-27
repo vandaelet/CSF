@@ -143,6 +143,13 @@ service cloud.firestore {
       allow delete: if coach() || wie(id.split('__')[0]);
     }
     // instellingen (o.a. de coachcode voor de coachfiches): enkel coaches lezen, de beheerder schrijft; coaches ook de zichtbaarheid en de vakleerkrachten
+    // digitale werkbundel: de leerling vult in, coaches lezen mee
+    match /werkbundels/{id} {
+      allow read: if coach() || (aangemeld() && id.split('__')[0] == mail());
+      allow write: if aangemeld() && (id.split('__')[0] == mail() || (coach() && id.split('__')[0] == 'test--' + mail()))
+                   && request.resource.data.leerling == id.split('__')[0]
+                   && request.resource.data.keys().hasOnly(['leerling', 'project', 'projectnaam', 'velden', 'bijgewerkt']);
+    }
     // schaakatelier: elke speler (leerling of leerkracht met een schoolaccount) zijn eigen gegevens; coaches lezen mee
     match /schaak/{email} {
       allow read: if aangemeld() && (mail() == email || coach() || email == 'test--' + mail());

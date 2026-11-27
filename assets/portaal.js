@@ -555,6 +555,72 @@
     }).catch(function (e) { melding(doel, "Je logboek kon niet laden. (" + esc(e && e.message) + ")", "rood"); });
   }
 
+  /* ---------- digitale werkbundel ----------
+     Alle lege invulvakken van de werkbundel worden invulvelden: lege tabelcellen, schrijflijnen, kaders en ‘……’.
+     Smalle lege cellen (aankruisvakken) en ☐ worden aanklikbaar. Alles wordt automatisch bewaard in
+     werkbundels/<e-mail>__<project> (sleutel per blad: b<blad>-<nr>), zodat de leerling elke les verder werkt.
+     De coach opent dezelfde werkbundel (alleen lezen) via het dashboard: #wbd-<project>--<e-mail>. */
+  P.werkbundelDigitaal = function (root, p, email, alleenLezen) {
+    var wie = email || mail(), id = wie + "__" + p.id, status = root.querySelector("#wb-digitaal"), velden = {}, plekken = [], wachtTimer = null;
+    if (!wie || !status) return;
+    root.querySelectorAll(".wb-bladen .blad").forEach(function (blad, bi) {
+      var n = 0;
+      blad.querySelectorAll("td, .lijn, .vak").forEach(function (el) {
+        if (el.closest(".kader.leer") || el.closest(".hoofding") || el.closest(".lk-fig")) return;
+        var tekst = (el.textContent || "").trim(), soort = null;
+        if (el.classList.contains("lijn")) soort = "lijn";
+        else if (el.classList.contains("vak")) soort = "vak";
+        else if (el.tagName === "TD" && el.classList.contains("lbl")) return;
+        else if (el.tagName === "TD" && tekst === "☐" && !el.children.length) soort = "vink";
+        else if (el.tagName === "TD" && !tekst && !el.querySelector("img,svg,input,textarea")) soort = kruisKolom(el) ? "kruis" : "tekst";
+        else if (el.tagName === "TD" && /…{2,}|\.{6,}/.test(tekst) && !el.querySelector("img,svg")) soort = "na";
+        if (!soort) return;
+        plekken.push({ el: el, soort: soort, sleutel: "b" + bi + "-" + (n++) });
+      });
+    });
+    plekken.forEach(function (x) {
+      var el = x.el;
+      if (x.soort === "kruis" || x.soort === "vink") {
+        var b = document.createElement("button"); b.type = "button"; b.className = "wb-kruis"; b.dataset.wb = x.sleutel; b.setAttribute("aria-label", "Aankruisen"); b.disabled = alleenLezen;
+        if (x.soort === "vink") el.textContent = "";
+        el.appendChild(b); x.knop = b;
+        b.addEventListener("click", function () { velden[x.sleutel] = velden[x.sleutel] ? "" : "x"; toon(x); bewaar(); });
+      } else {
+        var t = document.createElement("textarea"); t.className = "wb-in wb-" + x.soort; t.dataset.wb = x.sleutel; t.rows = 1; t.readOnly = alleenLezen; t.setAttribute("aria-label", "Antwoord");
+        if (x.soort === "lijn") { el.textContent = ""; }
+        el.appendChild(t); x.veld = t;
+        t.addEventListener("input", function () { velden[x.sleutel] = t.value; groei(t); bewaar(); });
+      }
+    });
+    /* aankruisvak: een kolom met als kop ‘Nog niet / Op weg / Gelukt / Uitblinker’ (of ‘ja/nee’), of een heel smalle cel */
+    function kruisKolom(td) {
+      var tr = td.parentNode, tabel = td.closest("table"), i = Array.prototype.indexOf.call(tr.children, td), kop = tabel && tabel.rows[0] && tabel.rows[0].cells[i];
+      if (kop && kop !== td && kop.tagName === "TH" && /^(nog niet|op weg|gelukt|uitblinker|ja|nee|✓|x)$/i.test(kop.textContent.trim())) return true;
+      var w = td.getBoundingClientRect().width; return w > 0 && w < 45;
+    }
+    function groei(t) { t.style.height = "auto"; t.style.height = Math.max(t.scrollHeight, t.parentNode.clientHeight - 6, 22) + "px"; }
+    function toon(x) {
+      if (x.knop) { x.knop.textContent = velden[x.sleutel] ? (x.soort === "vink" ? "☑" : "✗") : (x.soort === "vink" ? "☐" : ""); x.knop.classList.toggle("aan", !!velden[x.sleutel]); }
+      if (x.veld) { x.veld.value = velden[x.sleutel] || ""; groei(x.veld); }
+    }
+    function zeg(t) { status.innerHTML = t; }
+    function bewaar() {
+      if (alleenLezen) return;
+      zeg('<p class="wb-status">📝 <b>Digitaal invullen</b> · bewaren …</p>');
+      clearTimeout(wachtTimer); wachtTimer = setTimeout(function () {
+        F.setDoc(ref("werkbundels/" + id), { leerling: wie, project: p.id, projectnaam: p.naam, velden: velden, bijgewerkt: nu() })
+          .then(function () { zeg('<p class="wb-status">📝 <b>Digitaal invullen</b> · alles bewaard om ' + new Date().toTimeString().slice(0, 5) + ". Volgende les werk je hier verder. Je coach kan meekijken.</p>"); })
+          .catch(function (e) { zeg('<p class="wb-status fout">Bewaren lukte niet. Controleer je internetverbinding. (' + esc(e.code || e.message) + ")</p>"); });
+      }, 700);
+    }
+    zeg(alleenLezen ? '<p class="wb-status">Werkbundel laden …</p>' : '<p class="wb-status">📝 <b>Digitaal invullen</b> · klik in een vak en typ. Je antwoorden worden automatisch bewaard.</p>');
+    laad().then(function () { return haal("werkbundels/" + id); }).then(function (s) {
+      if (s.exists()) velden = s.data().velden || {};
+      plekken.forEach(toon);
+      if (alleenLezen) zeg('<p class="wb-status">👀 Werkbundel van <b>' + esc(s.exists() ? s.data().leerling : wie) + "</b> · alleen lezen · " + (s.exists() ? Object.keys(velden).filter(function (k) { return velden[k]; }).length + " vakken ingevuld · laatst bijgewerkt op " + datum(String(s.data().bijgewerkt || "").slice(0, 10)) + " om " + String(new Date(s.data().bijgewerkt).toTimeString()).slice(0, 5) : "nog niets ingevuld") + "</p>");
+    }).catch(function (e) { zeg('<p class="wb-status fout">De werkbundel kon niet laden. (' + esc(e.code || e.message) + ")</p>"); });
+  };
+
   /* ---------- rondleiding voor wie (nog) geen project heeft ----------
      Volledig (3 stappen) bij het eerste project en na een oefenproject; na een gewoon project enkel stap 2 en 3. */
   function rondleiding(pf, opties) {
@@ -576,7 +642,7 @@
   function linkBlok(lb, p) {
     /* van project wisselen kan niet meer: enkel de coach kan een project annuleren (dashboard) */
     var link = lb.opstart && lb.opstart.link;
-    return '<div class="lb-projectlink">' +
+    return '<div class="lb-projectlink">' + ((p.werkbundel || []).length ? '<p class="lb-linkrij"><span>📝 <b>Mijn werkbundel</b>: vul ze digitaal in, je antwoorden worden bewaard.</span><a class="btn licht lb-klein" href="#wb-' + esc(p.id) + '">Open mijn werkbundel</a></p>' : "") +
       (link ? '<p class="lb-linkrij"><span>🔗 <b>Link naar mijn project:</b> <a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(link) + ' ↗</a></span><button type="button" class="btn licht lb-klein" data-pl="wijzig">Wijzig de link</button></p>'
         : '<p class="lb-linkrij"><span class="hint">Werk je online? Deel de link naar je project. Je coach ziet hem dan bovenaan je logboek.</span><button type="button" class="btn licht lb-klein" data-pl="wijzig">Voeg een link toe</button></p>') +
       '<div class="lb-pl-form" hidden><div class="crij"><input type="url" id="pl-link" value="' + esc(link || "") + '" placeholder="https://…" aria-label="Link naar mijn project"><button type="button" class="btn lb-klein" data-pl="bewaar">Bewaar</button>' +
@@ -1180,6 +1246,7 @@
           '<details class="lb-hist lb-opstart-boven"><summary>Opstart' + (lb.opstart && csfDagen(lb.opstart).length ? ' <span class="hint">· ' + esc((lb.opstart.momenten && lb.opstart.momenten.length ? lb.opstart.momenten.map(function (m) { return m.dag + " " + m.lesuur + "e uur"; }) : [lb.opstart.dag + (lb.opstart.lesuur ? " " + lb.opstart.lesuur + "e uur" : "")]).join(", ")) + "</span>" : !lb.opstart ? ' <span class="hint">· nog niet ingevuld</span>' : "") + "</summary>" + opstartHtml(lb.opstart || {}) + "</details>" +
           '<div class="lb-proj-acties">' + (pr ? '<a class="btn licht lb-klein" href="#p-' + esc(pr.id) + '" target="_blank" rel="noopener">Bekijk het project ↗</a>' : "") +
             (rol.coach && pr && pr.atelier === "schrijfatelier/" ? '<a class="btn licht lb-klein" href="' + esc(pr.atelier) + "?leerling=" + encodeURIComponent(lb.leerling) + '" target="_blank" rel="noopener">📖 Open het boek van ' + voornaam + " in het schrijfatelier ↗</a>" : "") +
+            (pr && (pr.werkbundel || []).length ? '<a class="btn licht lb-klein" href="#wbd-' + esc(pr.id) + "--" + encodeURIComponent(lb.leerling) + '" target="_blank" rel="noopener">📝 Digitale werkbundel ↗</a>' : "") +
             (lb.opstart && lb.opstart.link ? '<a class="btn licht lb-klein" href="' + esc(lb.opstart.link) + '" target="_blank" rel="noopener">🔗 Online werk van de leerling ↗</a>' : "") + "</div>" +
           (rol.coach ? '<div class="lb-acties lb-goedkeur" data-lb="' + esc(lb.leerling + "__" + lb.project) + '">' + (lb.goedgekeurd ? '<span class="lb-pill groen">goedgekeurd door ' + esc(lb.goedgekeurdDoor || "") + " op " + datum(lb.goedgekeurdOp) + "</span>"
             : '<button type="button" class="btn lb-klein" data-keur="1">Keur project goed</button>') + ' <button type="button" class="btn donker lb-klein" data-annuleer="1">' + (lb.goedgekeurd ? "Haal uit portfolio" : "Annuleer: leerling kiest opnieuw") + '</button><span class="fb" aria-live="polite"></span></div>' : "") +

@@ -373,7 +373,7 @@
         : !wbOpgelost(p) ? '<p>Los eerst de oefeningen in je werkbundel op. Schrijf je antwoorden op papier. Kom daarna terug om ze te controleren.</p><p><button type="button" class="btn" id="wb-opgelost">Ik heb de oefeningen in mijn werkbundel opgelost</button></p>'
         : '<p class="hint">Tik het antwoord uit je werkbundel hier in. Na 3 pogingen kan je het antwoord bekijken.</p>' + controle) + "</div>") : "") +
       paneel("werkbundel", '<div class="blok"><h3 class="banner">Werkbundel</h3>' + (open
-        ? '<p>Je las alle leerkaarten. Bekijk de werkbundel en druk hem af op A4.</p><p><a class="btn" href="#wb-' + p.id + '">🖨 Bekijk en druk de werkbundel af</a></p>'
+        ? '<p>Je las alle leerkaarten. Vul de werkbundel digitaal in (je antwoorden worden bewaard) of druk hem af op A4.</p><p><a class="btn" href="#wb-' + p.id + '">📝 Open de werkbundel</a></p>'
         : '<div class="lb-melding oranje">🔒 <b>De werkbundel gaat pas open als je alle leerkaarten gelezen hebt.</b></div>') +
         '<ul class="stapcheck">' + stand.map(function (x, i) { return '<li class="' + (x[2] ? "ok" : "") + '"><span class="sc-vink" aria-hidden="true">' + (x[2] ? "✓" : i + 1) + '</span>' +
           (x[2] ? esc(x[1]) : '<a href="#" data-naartab="' + x[0] + '">' + esc(x[1]) + "</a>") + "</li>"; }).join("") + "</ul></div>") +
@@ -414,9 +414,9 @@
       (p.nogTijd ? '<div class="uitdaging"><b>Klaar en nog tijd over?</b> ' + p.nogTijd + "</div>" : ""));
     return out;
   }
-  function vWerkbundel(p) {
+  function vWerkbundel(p, vanLeerling) {
     return '<div class="wrap afdruk">' + kop() + kruimel([["Start", "#start"], [label(p), "#p-" + p.id], ["Werkbundel"]]) +
-      '<div class="wb-balk"><h2>Werkbundel · ' + esc(p.naam) + '</h2><button type="button" class="btn" id="druk">Afdrukken</button><a class="btn donker" href="#p-' + p.id + '">Terug naar het project</a></div>' +
+      '<div class="wb-balk"><h2>Werkbundel · ' + esc(p.naam) + '</h2><button type="button" class="btn" id="druk">Afdrukken</button>' + (vanLeerling ? "" : '<a class="btn donker" href="#p-' + p.id + '">Terug naar het project</a>') + '</div><div id="wb-digitaal"></div>' +
       '<p class="wb-uitleg hint">Klik op <b>Afdrukken</b>. Kies A4. Zet ‘Achtergrondafbeeldingen’ of ‘Achtergrondkleuren’ aan voor de kleuren. Kies eventueel ‘Opslaan als PDF’.</p>' +
       '<div class="wb-bladen">' + bladen(p).map(function (b) { return '<div class="blad">' + b + "</div>"; }).join("") + "</div></div>";
   }
@@ -620,10 +620,19 @@
     if (leerling && h === "overzicht" && zicht() === "oefen") { app.innerHTML = vNietZichtbaar("Projectenoverzicht"); return; }
     if (leerling && h === "oefenproject" && zicht() === "alle") { app.innerHTML = vNietZichtbaar("Oefenprojecten eerste jaar"); return; }
     if (leerling && h.indexOf("wb-") === 0 && (p = zoek(h.slice(3))) && Pp.huidig() !== p.id) { location.replace("#p-" + p.id); return; }
+    /* digitale werkbundel van een leerling bekijken (coach): #wbd-<project>--<e-mail> */
+    if (h.indexOf("wbd-") === 0) {
+      var dl = h.slice(4).split("--"), pw = zoek(dl[0]);
+      if (pw && Pp && Pp.actief && Pp.isCoach && Pp.isCoach()) { app.innerHTML = vWerkbundel(pw, decodeURIComponent(dl[1] || "")); koppel("werkbundel", pw); Pp.werkbundelDigitaal(app, pw, decodeURIComponent(dl[1] || ""), true); document.title = "Werkbundel · " + pw.naam; return; }
+      if (pw) { location.replace("#p-" + pw.id); return; }
+    }
     if (h.indexOf("p-") === 0 && (p = zoek(h.slice(2)))) { app.innerHTML = vProject(p); koppel("project", p); document.title = p.naam + " · " + CSF.titel; }
     else if (h.indexOf("wb-") === 0 && (p = zoek(h.slice(3))) && isFiche(p)) { location.replace("#p-" + p.id); return; }
     else if (h.indexOf("wb-") === 0 && (p = zoek(h.slice(3))) && !magAfdrukken(p)) { try { sessionStorage.setItem("tab-" + p.id, "werkbundel"); } catch (e) {} location.replace("#p-" + p.id); return; }
-    else if (h.indexOf("wb-") === 0 && (p = zoek(h.slice(3)))) { app.innerHTML = vWerkbundel(p); koppel("werkbundel", p); document.title = "Werkbundel · " + p.naam; }
+    else if (h.indexOf("wb-") === 0 && (p = zoek(h.slice(3)))) {
+      app.innerHTML = vWerkbundel(p); koppel("werkbundel", p); document.title = "Werkbundel · " + p.naam;
+      if (leerling && Pp.werkbundelDigitaal) Pp.werkbundelDigitaal(app, p, null, false);   /* leerling: digitaal invullen, automatisch bewaard */
+    }
     else if (h === "oefenproject") { app.innerHTML = vOefen(); koppel("oefen"); document.title = "Oefenproject · " + CSF.titel; }
     else if (h === "coach") {
       var bewaard = null; try { bewaard = sessionStorage.getItem("csf-coach"); } catch (x) {}
