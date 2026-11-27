@@ -45,11 +45,11 @@ nav.tabs button[aria-selected=true]{background:var(--vlak);color:var(--tekst);bo
 .vel .in{padding:16px 18px}
 .tussen{color:var(--turk-d);font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:14px;border-bottom:2px solid var(--lijn);padding-bottom:5px;margin:16px 0 10px}
 /* bord en zijpaneel */
-.speel{display:grid;grid-template-columns:minmax(280px,560px) 1fr;gap:18px;align-items:start}
+.speel{display:grid;grid-template-columns:minmax(280px,min(620px,calc(100dvh - 150px))) 1fr;gap:18px;align-items:start}
 @media (max-width:820px){.speel{grid-template-columns:1fr}}
 .paneel{background:#fff;border:1px solid var(--lijn);border-radius:12px;padding:14px 16px}
 .paneel h3{font-size:18px}
-.bord{position:relative;width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:3px solid #6b4f3a;border-radius:6px;overflow:hidden;user-select:none;touch-action:none}
+.bord{position:relative;width:min(100%,calc(100vh - 150px));width:min(100%,calc(100dvh - 150px));justify-self:center;scroll-margin-top:72px;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:3px solid #6b4f3a;border-radius:6px;overflow:hidden;user-select:none;touch-action:none}
 .vk{position:relative;border:0;padding:0;margin:0;display:block;background:var(--licht)}
 .vk.d{background:var(--donker)}
 .vk img{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none}

@@ -114,6 +114,12 @@ ok(LESSEN.filter(l => l.niveau === 0).length === 5, 'startcursus met 5 lessen');
   await p.click('[data-u="1-0"]'); await wacht(900);
   d = await fakedb(p); ok(d['schaak/jan.peeters@svsl.be'].partijen.some(x => x.soort === 'bord' && x.zwart === 'Lies' && x.uitslag === '1-0'), 'uitslag en scoreblad-gegevens bewaard');
 
+  for (const [w, h] of [[1280, 650], [390, 760]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.click('nav [data-view="training"]'); await wacht(900);
+    const r = await p.evaluate(() => { const b = document.querySelector('.bord').getBoundingClientRect(), k = document.querySelector('header.kop').getBoundingClientRect(); return b.top >= k.bottom - 1 && b.bottom <= innerHeight + 1; });
+    ok(r, 'het bord staat volledig in beeld (' + w + 'x' + h + ')');
+  }
+  await p.setViewportSize({ width: 1280, height: 900 });
   await p.click('nav [data-view="checklist"]'); ok(await p.locator('.check li').count() === 5, 'checklist met 5 punten');
   ok(p.fouten.length === 0, 'geen JavaScript-fouten (' + p.fouten.join(' | ') + ')');
 

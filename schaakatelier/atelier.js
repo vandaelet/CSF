@@ -113,6 +113,8 @@ class Bord {
     this.el = el; this.o = o; this.wit = o.wit !== false; this.c = null; this.sel = null; this.laatst = null; this.extra = {};
     el.classList.add("bord"); el.setAttribute("role", "grid"); el.setAttribute("aria-label", "Schaakbord");
     el.addEventListener("pointerdown", e => this.neer(e));
+    /* het bord moet altijd volledig in beeld staan: scroll er zo nodig naartoe */
+    requestAnimationFrame(() => { const r = el.getBoundingClientRect(), kop = 72; if (r.top < kop || r.bottom > window.innerHeight) el.scrollIntoView({ block: r.height + kop > window.innerHeight ? "start" : "nearest", behavior: "smooth" }); });
     this._los = e => this.los(e); this._beweeg = e => this.beweeg(e);
   }
   zet(c, laatst) { this.c = c; this.laatst = laatst || this.laatst; this.sel = null; this.teken(); }
