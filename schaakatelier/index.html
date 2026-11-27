@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schaakatelier · CSF</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Play:wght@400;700&family=Varela+Round&display=swap">
+<style>
+:root{--turk:#3BC1C5;--turk-d:#17808a;--oranje:#FCAF17;--oranje-d:#b37400;--tekst:#1d1d1b;--zacht:#5b6466;--lijn:#dfeced;--vlak:#f3fafa;--rood:#c0392b;--groen:#2e8b4e;
+  --licht:#f0e6d2;--donker:#b5876a;--display:"Play",system-ui,sans-serif;--body:"Varela Round",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--body);color:var(--tekst);font-size:15px;background:#fff;
+  background-image:linear-gradient(#f1f3f3 1px,transparent 1px),linear-gradient(90deg,#f1f3f3 1px,transparent 1px);background-size:22px 22px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+h1,h2,h3,h4{font-family:var(--display);margin:0 0 .5em}
+a{color:var(--turk-d)}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--oranje);color:var(--tekst);border:0;border-radius:8px;padding:9px 16px;font-family:var(--display);font-weight:700;text-decoration:none}
+.btn:hover{filter:brightness(.95)}
+.btn.turk{background:var(--turk-d);color:#fff}
+.btn.licht{background:#fff;color:var(--turk-d);border:1.5px solid var(--lijn)}
+.btn.klein{padding:5px 11px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:default}
+.hint{color:var(--zacht);font-size:13px}
+.scherm{max-width:640px;margin:48px auto;padding:0 16px}
+.kaart{background:#fff;border:1px solid var(--lijn);border-radius:14px;padding:22px;box-shadow:0 4px 14px rgba(0,0,0,.04)}
+.kaart img.logo{height:46px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 14px 40px}
+header.kop{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:3px solid var(--oranje);position:sticky;top:0;background:#fff;z-index:5}
+header.kop img{height:40px}
+header.kop .titel{font-family:var(--display);font-size:22px;font-weight:700;flex:1}
+header.kop .titel small{display:block;font-family:var(--body);font-weight:400;font-size:12px;color:var(--zacht)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:var(--vlak);color:var(--turk-d);font-weight:700;font-size:13px;white-space:nowrap}
+.badge b{font-family:var(--display);font-size:15px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0 14px;border-bottom:2px solid var(--lijn)}
+nav.tabs button{border:0;background:none;padding:9px 13px;border-radius:8px 8px 0 0;font-family:var(--display);font-weight:700;color:var(--zacht)}
+nav.tabs button:hover{background:var(--vlak);color:var(--turk-d)}
+nav.tabs button[aria-selected=true]{background:var(--vlak);color:var(--tekst);box-shadow:inset 0 -3px 0 var(--oranje)}
+.banner{background:var(--oranje);color:#fff;text-align:center;font-family:var(--display);font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:10px;border-radius:12px 12px 0 0;margin:0}
+.vel{background:#fff;border:1px solid var(--lijn);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.04);margin-bottom:16px}
+.vel .in{padding:16px 18px}
+.tussen{color:var(--turk-d);font-family:var(--display);text-transform:uppercase;letter-spacing:.06em;font-size:14px;border-bottom:2px solid var(--lijn);padding-bottom:5px;margin:16px 0 10px}
+/* bord en zijpaneel */
+.speel{display:grid;grid-template-columns:minmax(280px,560px) 1fr;gap:18px;align-items:start}
+@media (max-width:820px){.speel{grid-template-columns:1fr}}
+.paneel{background:#fff;border:1px solid var(--lijn);border-radius:12px;padding:14px 16px}
+.paneel h3{font-size:18px}
+.bord{position:relative;width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:3px solid #6b4f3a;border-radius:6px;overflow:hidden;user-select:none;touch-action:none}
+.vk{position:relative;border:0;padding:0;margin:0;display:block;background:var(--licht)}
+.vk.d{background:var(--donker)}
+.vk img{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none}
+.vk .co{position:absolute;font-size:10px;font-weight:700;opacity:.75;pointer-events:none}
+.vk .co.r{left:3px;top:2px}.vk .co.f{right:3px;bottom:1px}
+.vk.laatst{box-shadow:inset 0 0 0 100px rgba(252,175,23,.38)}
+.vk.sel{box-shadow:inset 0 0 0 100px rgba(59,193,197,.55)}
+.vk.schaak{background:radial-gradient(circle,#ff5b4d 0,#e74c3c 35%,transparent 75%)}
+.vk.doel::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:rgba(23,128,138,.45)}
+.vk.doel.vol::after{left:4%;top:4%;width:92%;height:92%;background:none;border:5px solid rgba(23,128,138,.45);box-sizing:border-box}
+.vk.hint{box-shadow:inset 0 0 0 4px var(--oranje)}
+.vk.goed{box-shadow:inset 0 0 0 100px rgba(46,139,78,.45)}
+.vk.fout{box-shadow:inset 0 0 0 100px rgba(192,57,43,.45)}
+.vk.mark{box-shadow:inset 0 0 0 5px var(--rood)}
+.vk.beter{box-shadow:inset 0 0 0 100px rgba(46,139,78,.35)}
+.sleep{position:fixed;pointer-events:none;z-index:50;width:60px;height:60px;transform:translate(-50%,-50%)}
+.promo{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;gap:8px;z-index:4}
+.promo button{width:70px;height:70px;border-radius:10px;border:0;background:#fff}
+.promo img{width:100%;height:100%}
+.status{font-family:var(--display);font-size:18px;margin:4px 0 10px}
+.status.goed{color:var(--groen)}.status.fout{color:var(--rood)}
+.knoppen{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.zetten{max-height:240px;overflow:auto;font-size:14px;line-height:1.9;border:1px solid var(--lijn);border-radius:8px;padding:6px 10px;background:var(--vlak)}
+.zetten span.nr{color:var(--zacht);margin-right:3px}
+.zetten span.z{padding:1px 5px;border-radius:4px;margin-right:4px}
+.zetten span.z.blunder{background:#f8d7d3;color:var(--rood);font-weight:700}
+.zetten span.z.fout{background:#fff0d0;color:var(--oranje-d);font-weight:700}
+/* startpagina */
+.raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.tegel{background:#fff;border:1px solid var(--lijn);border-top:5px solid var(--oranje);border-radius:12px;padding:14px 16px;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.04)}
+.tegel h3{margin:0 0 4px;font-size:18px}
+.tegel p{margin:0 0 10px;color:var(--zacht);font-size:14px}
+.niveaukaart{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.niveaukaart .groot{font-family:var(--display);font-size:46px;font-weight:700;color:var(--turk-d);line-height:1}
+.balk{height:10px;background:var(--lijn);border-radius:5px;overflow:hidden;min-width:200px}
+.balk i{display:block;height:100%;background:var(--turk)}
+/* lessen */
+.lessen{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.les{border:1px solid var(--lijn);border-radius:10px;padding:10px 14px;background:#fff;text-align:left;display:flex;gap:10px;align-items:center}
+.les:hover{border-color:var(--turk)}
+.les .nr{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--vlak);color:var(--turk-d);font-weight:700}
+.les.gedaan .nr{background:var(--groen);color:#fff}
+.lestekst ol,.lestekst ul{padding-left:20px}
+.lestekst li{margin:4px 0}
+table.waarde td{padding:3px 10px;border-bottom:1px solid var(--lijn)}
+table.waarde img{width:26px;vertical-align:middle;margin-right:6px}
+.keuzes{display:grid;gap:8px;margin:10px 0}
+.keuzes button{text-align:left;border:1.5px solid var(--lijn);border-radius:10px;background:#fff;padding:10px 12px}
+.keuzes button.goed{border-color:var(--groen);background:#e8f5ec}
+.keuzes button.fout{border-color:var(--rood);background:#fbeaea}
+/* test */
+.stappen{display:flex;gap:6px;margin:6px 0 12px}
+.stappen i{flex:1;height:6px;border-radius:3px;background:var(--lijn)}
+.stappen i.ok{background:var(--groen)}.stappen i.nok{background:var(--rood)}.stappen i.nu{background:var(--oranje)}
+/* checklist */
+.check{list-style:none;padding:0;margin:0;counter-reset:c}
+.check li{counter-increment:c;display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--lijn)}
+.check li::before{content:counter(c);flex:none;width:34px;height:34px;border-radius:50%;background:var(--oranje);color:#fff;font-family:var(--display);font-weight:700;display:grid;place-items:center}
+.check b{display:block;font-family:var(--display);font-size:17px}
+table.lijst{width:100%;border-collapse:collapse;font-size:14px}
+table.lijst th,table.lijst td{border-bottom:1px solid var(--lijn);padding:6px 8px;text-align:left}
+table.lijst th{color:var(--turk-d);font-family:var(--display)}
+label.veld{display:block;font-weight:700;font-size:13px;margin:10px 0 4px}
+input[type=text],select{border:1.5px solid var(--lijn);border-radius:8px;padding:7px 9px;background:#fff;width:100%}
+input[type=range]{width:100%}
+.bron{font-size:11px;color:var(--zacht);margin-top:30px}
+@media print{
+  body{background:none} header.kop,nav.tabs,.knoppen,.bron,.noprint{display:none!important}
+  .vel{box-shadow:none;border:0}
+  .banner{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .check li::before{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<script>window.CSF = window.CSF || {};</script>
+<script src="../portaal-config.js"></script>
+<script src="vendor/chess.js"></script>
+<script src="engine.js"></script>
+<script src="puzzels.js"></script>
+<script src="lessen.js"></script>
+
+<div id="laden" class="scherm"><p class="hint">Het schaakatelier wordt geladen …</p></div>
+
+<div id="login" class="scherm" hidden>
+  <div class="kaart">
+    <img class="logo" src="../assets/logo.png" alt="Campus Lievegem">
+    <h1>Schaakatelier</h1>
+    <p>Word een sterkere schaker. Een korte test bepaalt je niveau. Daarna krijg je puzzels, lessen en partijen op jouw maat. Alles wordt bewaard bij je schoolaccount.</p>
+    <p id="login-melding" class="hint"></p>
+    <button type="button" class="btn" id="loginBtn">Meld je aan met je schoolaccount</button>
+    <p class="hint" style="margin-top:14px"><a href="../#start">Terug naar de CSF-site</a></p>
+  </div>
+</div>
+
+<div id="app" class="wrap" hidden>
+  <header class="kop">
+    <img src="../assets/logo.png" alt="Campus Lievegem">
+    <div class="titel">Schaakatelier<small id="k-naam"></small></div>
+    <span class="badge" id="k-niveau" hidden></span>
+    <button type="button" class="btn licht klein" id="k-af">Afmelden</button>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button type="button" data-view="start" aria-selected="true">Start</button>
+    <button type="button" data-view="training">Puzzels</button>
+    <button type="button" data-view="lessen">Lessen</button>
+    <button type="button" data-view="spelen">Tegen de computer</button>
+    <button type="button" data-view="elkaar">Tegen elkaar</button>
+    <button type="button" data-view="checklist">Checklist</button>
+    <button type="button" data-view="coach" id="tab-coach" hidden>Leerlingen</button>
+  </nav>
+  <main id="view"></main>
+  <p class="bron">Schaakstukken: ‘cburnett’ door Colin M.L. Burnett (CC BY-SA 3.0). Zetregels: chess.js (BSD-licentie). De schaakcomputer en de puzzels zijn gemaakt voor de CSF-site.</p>
+</div>
+
+<script type="module" src="atelier.js"></script>
+</body>
+</html>

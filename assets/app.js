@@ -48,14 +48,14 @@
   /* Lesplanning met een vrij aantal lesuren. o.midden = [{ titel, werk }, …] */
   CSF.lessenN = function (o) {
     var logStart = "Vul het begin van je logboek in. Lees je notities van de vorige keer. Kies je eerste taak voor vandaag.";
-    var eind = "Beoordeel je werk van vandaag. Vat je werk samen in 3 zinnen, voor een medeleerling of op papier. Vul je logboek in.";
+    var eind = "Beoordeel je werk van vandaag. Vat je werk samen in 3 zinnen, voor een medeleerling of op papier. Noteer wat je volgende keer doet.";
     var out = [{ titel: o.t1, stappen: [
       ["5'", "Logboek", "Vul de opstart en het begin van je logboek in: voorziene tijd, motivatie en afgesproken evaluatie (laatste blad)."],
       ["10'", "Wat weet ik?", o.weet], ["5'", "Wat is de opdracht?", o.opdracht], ["10'", "Ideeën en het beste idee", o.ideeen],
-      ["15'", "Uitwerking", o.start], ["5'", "Resultaat en logboek", "Kijk terug op dit lesuur. Noteer je geslaagde stappen en je problemen. Schat in je logboek de duur van je project."]] }];
-    (o.midden || []).forEach(function (m) { out.push({ titel: m.titel, stappen: [["5'", "Logboek", logStart], ["35'", "Uitwerking", m.werk], ["10'", "Resultaat en logboek", eind]] }); });
+      ["15'", "Uitwerking", o.start], ["5'", "Resultaat", "Kijk terug op dit lesuur. Noteer je geslaagde stappen en je problemen."]] }];
+    (o.midden || []).forEach(function (m) { out.push({ titel: m.titel, stappen: [["5'", "Logboek", logStart], ["35'", "Uitwerking", m.werk], ["10'", "Resultaat", eind]] }); });
     out.push({ titel: o.laatste.titel, stappen: [["5'", "Logboek", logStart], ["20'", "Uitwerking en resultaat", o.laatste.werk], ["10'", "Presenteren!", o.laatste.presenteer],
-      ["15'", "Wat heb ik geleerd?", "Vul het evaluatierooster op het laatste blad in. Vul daarna in je logboek de evaluatie en de reflectie in."]] });
+      ["15'", "Wat heb ik geleerd?", "Vul het evaluatierooster op het laatste blad in. Vul daarna in je logboek je zelfevaluatie in."]] });
     return out;
   };
 
@@ -65,12 +65,12 @@
       ["5'", "Logboek", "Vul de opstart en het begin van je logboek in: voorziene tijd, motivatie en afgesproken evaluatie (laatste blad)."],
       ["5'", "Wat is de opdracht?", o.opdracht], ["15'", "Leerkaarten", o.leer || "Lees de twee leerkaarten. Maak de korte test bij de leerkaarten."],
       ["5'", "Ideeën en het beste idee", o.ideeen], ["15'", "Uitwerking", o.start],
-      ["5'", "Resultaat en logboek", "Kijk terug op dit lesuur. Noteer je geslaagde stappen en je problemen. Vul je logboek in."]] },
+      ["5'", "Resultaat", "Kijk terug op dit lesuur. Noteer je geslaagde stappen en je problemen."]] },
       { titel: o.t2, stappen: [
       ["5'", "Logboek", "Vul het begin van je logboek in. Lees je notities van de vorige keer. Kies je eerste taak voor vandaag."],
       ["20'", "Uitwerking", o.werk], ["5'", "Controleer je oplossing", o.controle || "Los de oefeningen in je werkbundel op. Controleer ze daarna op de site bij ‘Controleer je oplossing’."],
       ["10'", "Presenteren!", o.presenteer],
-      ["10'", "Wat heb ik geleerd?", "Vul het evaluatierooster op het laatste blad in. Vul daarna in je logboek de evaluatie en de reflectie in."]] }];
+      ["10'", "Wat heb ik geleerd?", "Vul het evaluatierooster op het laatste blad in. Vul daarna in je logboek je zelfevaluatie in."]] }];
   };
 
   /* Standaard lesplanning van 3 lesuren. Elk lesuur doorloopt de TASC-stappen. */
@@ -242,7 +242,7 @@
       '<div class="vel"><h2 class="banner">Oefenproject · 1e jaar</h2>' +
       '<p><span class="kw">Kies één oefenproject.</span> Elk oefenproject duurt 2 lesuren van 50 minuten. Je oefent alle stappen van een groot CSF-project: projectfiche, leerkaarten, leidraad, logboek, werkbundel, controleren, presenteren en evalueren. Lees de opdracht hier op het scherm. Werk op papier in je werkbundel. Druk je werkbundel af met de knop bij je project.</p>' +
       '<p>Kies in lesuur 1 je eigen <span class="kw">invalshoek</span>: jouw draai aan het project, zonder extra werk.</p>' +
-      '<div class="ritme"><div><b>Start van elk lesuur</b><span>Vul het begin van je logboek in. Noteer je voorkennis en je plan voor vandaag.</span></div><div><b>Tijdens het lesuur</b><span>Volg het stappenplan bovenaan het lesuur in je werkbundel.</span></div><div><b>Einde van elk lesuur</b><span>Beoordeel je werk. Vertel kort over je werk. Noteer je leerpunten. Vul je logboek in.</span></div></div></div>' +
+      '<div class="ritme"><div><b>Start van elk lesuur</b><span>Vul het begin van je logboek in. Noteer je voorkennis en je plan voor vandaag.</span></div><div><b>Tijdens het lesuur</b><span>Volg het stappenplan bovenaan het lesuur in je werkbundel.</span></div><div><b>Einde van elk lesuur</b><span>Beoordeel je werk. Vertel kort over je werk. Noteer je leerpunten voor je volgende logboek.</span></div></div></div>' +
       '<div class="vel"><h2 class="banner">Kies je oefenproject</h2><div class="kiezen">' + oefen().map(kaart).join("") + "</div>" +
       (kt ? '<details class="inklap" style="margin-top:14px"><summary>Twijfel je? Doe de kiestest</summary><form id="kiestest">' + kt + '<div id="advies" aria-live="polite"></div></form></details>' : "") +
       "</div>" + footer() + "</div>";

@@ -118,7 +118,7 @@
     extraLes: { titel: "Extra lesuur: verder schrijven", stappen: [
       ["5'", "Logboek", "Vul het begin van je logboek in. Kijk in het atelier bij ‘Doelen’ hoeveel woorden je nog moet schrijven."],
       ["35'", "Uitwerking", "Schrijf verder aan je boek. Is je verhaal af? Herschrijf dan, laat proeflezers lezen en werk je boek af zoals in lesuur 12 tot 16."],
-      ["10'", "Resultaat en logboek", "Noteer hoeveel woorden je vandaag schreef. Vul je logboek in. Is je boek af? Spreek met je coach een moment af om het voor te stellen."]] },
+      ["10'", "Resultaat", "Noteer hoeveel woorden je vandaag schreef. Is je boek af? Spreek met je coach een moment af om het voor te stellen."]] },
 
     werkbundel: [
       { les: 1, html: `

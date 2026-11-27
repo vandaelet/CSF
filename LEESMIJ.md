@@ -78,7 +78,7 @@ Wie de code vergeten is, kan niets terughalen uit het versleutelde bestand: vers
 
 ## Opbouw van een projectpagina
 
-Elke projectpagina heeft genummerde tabbladen: **1. Projectfiche**, **2. Leerkaarten en oefeningen** (leerkaarten, Test jezelf, de quizzen en Controleer je oplossing), **3. Leidraad per lesuur**, **4. Evaluatie** en **5. Werkbundel**. Onderaan elk tabblad leidt een knop naar de volgende stap. De werkbundel gaat pas open als de leerling de stappen 1 tot 4 bekeek en alle leerkaarten las; het tabblad Werkbundel toont welke stappen nog ontbreken. Bij het eigen project komt ‘bekeken’ in de resultaten van de leerling (geldt op elke Chromebook). In het logboek kan de leerling bij het begin en het einde van een lesuur een vraag aan de coach stellen (komt bij ‘Open vragen’) en schrijft hij eigen feedback bij geslaagd of niet geslaagd.
+Elke projectpagina heeft genummerde tabbladen: **1. Projectfiche**, **2. Leerkaarten en oefeningen** (leerkaarten, Test jezelf, de quizzen en Controleer je oplossing), **3. Leidraad per lesuur**, **4. Evaluatie** en **5. Werkbundel**. Onderaan elk tabblad leidt een knop naar de volgende stap. De werkbundel gaat pas open als de leerling de stappen 1 tot 4 bekeek en alle leerkaarten las; het tabblad Werkbundel toont welke stappen nog ontbreken. Bij het eigen project komt ‘bekeken’ in de resultaten van de leerling (geldt op elke Chromebook). In het logboek kan de leerling bij het begin van een lesuur een vraag aan de coach stellen (komt bij ‘Open vragen’) en schrijft hij in de terugblik eigen feedback bij geslaagd of niet geslaagd.
 - De leerling opent elke leerkaart en klikt op ‘Ik heb deze leerkaart gelezen’. Pas als alle leerkaarten gelezen zijn, opent de werkbundel om af te drukken. Dat wordt per browser onthouden. Coaches (aangemeld of met de coachcode) kunnen de werkbundel altijd openen.
 - De afspraken van CSF staan in een kader bovenaan de startpagina, vóór de projecten (pas de tekst aan in `site.js`, bij `verwachtingen`).
 - De oefenprojecten zijn enkel zichtbaar voor leerlingen van het 1e jaar (afgeleid uit hun klas, bv. 1B) en voor coaches. Tweedejaars zien het tabblad niet. Wie niet aangemeld is, ziet de oefenprojecten pas na aanmelden.
@@ -105,9 +105,10 @@ Een project kan een `extraLes` hebben (zie ‘Mijn eigen boek’). Na het laatst
 
 ## Leidraad en feedback in het logboek
 
-- Na het begin van een lesuur staat de **leidraad van vandaag** als afvinklijst in het logboek. Afvinken wordt meteen bewaard. Wat niet afgevinkt is (behalve de vaste logboekstappen), komt automatisch in de volgende les, met het label *nog af te werken*. Pas als alles af is, komt het volgende lesuur van de leidraad. De leerling kan het volgende lesuur ook zelf toevoegen (‘Alles af? Voeg lesuur … toe’). De coach ziet per lesuur wat afgevinkt is.
+- De **leidraad** per lesuur staat bij het project (tabblad Leidraad). Leerlingen mogen ze raadplegen, maar vinken niets af. De leidraad komt niet in het logboek.
+- Het logboek heeft drie tabbladen: **Opstart**, **Begin lesuur N** en **Zelfevaluatie**. Er is geen einde-logboek meer.
 - **Feedback** staat bovenaan, zowel bij de leerling als in het detail van het dashboard, met de status gelezen of nog niet gelezen. De leerling kan op elke feedback antwoorden. Een nieuw antwoord verschijnt in het overzicht als *nieuw antwoord op feedback*.
-- Lesuren staan met het laatste lesuur bovenaan; de opstart staat onderaan.
+- In het dashboard staat de opstart bovenaan (inklapbaar) en de lesuren met het laatste lesuur bovenaan.
 
 ## Aanpassingen aan de site vragen
 
@@ -184,6 +185,20 @@ Vink je ‘Logboek elke les’ uit, dan vult de leerling zijn logboek nog in. Hi
 7. Ga naar het dashboard → **Coaches en instellingen**. Vink **Herinneringen versturen** aan, controleer de vrije dagen en klik **Bewaar**.
 
 De mails vertrekken vanaf jouw schooladres. Vul elk schooljaar de vrije dagen en vakanties opnieuw in.
+
+## Schaakatelier
+
+Het project **Schaakatelier: denk vóór je zet** (vakoverschrijdend, 1e en 2e jaar, 8 lesuren) werkt in een eigen atelier: `schaakatelier/index.html`. Het atelier staat ook los open voor iedereen met een schoolaccount, ook voor leerkrachten.
+
+- **Instaptest**: 4 regelvragen, een zelfinschatting en 8 puzzels die meegroeien. Daaruit volgt een niveau van 1 (Pion) tot 6 (Koning) en een rating.
+- **Puzzels**: het atelier kiest puzzels rond je rating. Juist = rating omhoog, fout of oplossing bekeken = omlaag. Dagdoel: 10 puzzels.
+- **Lessen**: een startcursus van 5 lessen (‘Van de zetten naar je eerste plan’) en lessen per niveau, met oefeningen op het bord.
+- **Tegen de computer**: sterkte 1 tot 8, met denkhulp (dreiging tonen, onbeschermde stukken tonen) en een bespreking na de partij. Win je, dan wordt de computer sterker.
+- **Tegen elkaar**: twee spelers op één toestel, of een partij van een echt bord invoeren. Scoreblad afdrukken en bespreking.
+- **Checklist** om af te drukken.
+- Coaches zien in het atelier het tabblad **Leerlingen** en in het dashboard bij elke leerling zijn niveau.
+
+De schaakcomputer (`schaakatelier/engine.js`) en de puzzels zijn voor de site gemaakt. De puzzels maak je opnieuw met `node tools/schaakpuzzels.js uit.json <partijen> <zaad>` (met `MAT=1` enkel matpuzzels) en `node tools/schaakpuzzels-samen.js schaakatelier/puzzels.js uit1.json uit2.json …`. Elke puzzel wordt gecontroleerd: de oplossing moet duidelijk de beste zet zijn. De zetregels komen van chess.js (BSD-licentie), de stukken van Colin M.L. Burnett (CC BY-SA 3.0).
 
 ## Wekelijks Smartschoolbericht aan de vakleerkrachten
 

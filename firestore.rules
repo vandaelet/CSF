@@ -143,6 +143,11 @@ service cloud.firestore {
       allow delete: if coach() || wie(id.split('__')[0]);
     }
     // instellingen (o.a. de coachcode voor de coachfiches): enkel coaches lezen, de beheerder schrijft; coaches ook de zichtbaarheid en de vakleerkrachten
+    // schaakatelier: elke speler (leerling of leerkracht met een schoolaccount) zijn eigen gegevens; coaches lezen mee
+    match /schaak/{email} {
+      allow read: if aangemeld() && (mail() == email || coach() || email == 'test--' + mail());
+      allow write: if aangemeld() && (mail() == email || (coach() && email == 'test--' + mail()));
+    }
     // voorkeuren van een leerkracht (bv. het wekelijkse Smartschoolbericht uitzetten): enkel hijzelf
     match /voorkeuren/{email} {
       allow read: if aangemeld() && (mail() == email || coach());

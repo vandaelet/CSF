@@ -57,4 +57,5 @@ CSF.lijst = [
   "projecten/vakken/economie-beleggen-voor-beginners.js",
   "projecten/vakken/vakoverschrijdend-escaperoom.js",
   "projecten/vakken/vakoverschrijdend-mijn-eigen-project.js",
+  "projecten/vakken/vakoverschrijdend-schaken.js",
 ];

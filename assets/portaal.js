@@ -1179,7 +1179,7 @@
             (nuBezig ? '<span class="lb-pill groen">● bezig in lesuur ' + la.nr + (la.datum ? " (" + datum(la.datum) + ")" : "") + "</span>" : "") + "</div>" +
           '<details class="lb-hist lb-opstart-boven"><summary>Opstart' + (lb.opstart && csfDagen(lb.opstart).length ? ' <span class="hint">· ' + esc((lb.opstart.momenten && lb.opstart.momenten.length ? lb.opstart.momenten.map(function (m) { return m.dag + " " + m.lesuur + "e uur"; }) : [lb.opstart.dag + (lb.opstart.lesuur ? " " + lb.opstart.lesuur + "e uur" : "")]).join(", ")) + "</span>" : !lb.opstart ? ' <span class="hint">· nog niet ingevuld</span>' : "") + "</summary>" + opstartHtml(lb.opstart || {}) + "</details>" +
           '<div class="lb-proj-acties">' + (pr ? '<a class="btn licht lb-klein" href="#p-' + esc(pr.id) + '" target="_blank" rel="noopener">Bekijk het project ↗</a>' : "") +
-            (rol.coach && pr && pr.atelier ? '<a class="btn licht lb-klein" href="' + esc(pr.atelier) + "?leerling=" + encodeURIComponent(lb.leerling) + '" target="_blank" rel="noopener">📖 Open het boek van ' + voornaam + " in het schrijfatelier ↗</a>" : "") +
+            (rol.coach && pr && pr.atelier === "schrijfatelier/" ? '<a class="btn licht lb-klein" href="' + esc(pr.atelier) + "?leerling=" + encodeURIComponent(lb.leerling) + '" target="_blank" rel="noopener">📖 Open het boek van ' + voornaam + " in het schrijfatelier ↗</a>" : "") +
             (lb.opstart && lb.opstart.link ? '<a class="btn licht lb-klein" href="' + esc(lb.opstart.link) + '" target="_blank" rel="noopener">🔗 Online werk van de leerling ↗</a>' : "") + "</div>" +
           (rol.coach ? '<div class="lb-acties lb-goedkeur" data-lb="' + esc(lb.leerling + "__" + lb.project) + '">' + (lb.goedgekeurd ? '<span class="lb-pill groen">goedgekeurd door ' + esc(lb.goedgekeurdDoor || "") + " op " + datum(lb.goedgekeurdOp) + "</span>"
             : '<button type="button" class="btn lb-klein" data-keur="1">Keur project goed</button>') + ' <button type="button" class="btn donker lb-klein" data-annuleer="1">' + (lb.goedgekeurd ? "Haal uit portfolio" : "Annuleer: leerling kiest opnieuw") + '</button><span class="fb" aria-live="polite"></span></div>' : "") +
@@ -1197,6 +1197,15 @@
       var bk = s.data(), w = 0; (function tel(lijst) { (lijst || []).forEach(function (k) { if (k.soort === "scene") w += k.woorden || 0; else tel(k.kinderen); }); })(bk.binder);
       var rij = document.createElement("p"); rij.className = "lb-linkrij";
       rij.innerHTML = '📖 <a class="btn lb-klein" href="schrijfatelier/?leerling=' + encodeURIComponent(l._id) + '" target="_blank" rel="noopener">Open het boek ‘' + esc(bk.titel || "zonder titel") + "’ in het schrijfatelier ↗</a> <span class=\"hint\">" + w + " van " + (bk.woorddoel || "–") + " woorden</span>";
+      var h = el.querySelector(".lb-detail h3"); if (h) h.after(rij);
+    }).catch(function () {});
+    /* schaakatelier: niveau en vooruitgang van de leerling */
+    haal("schaak/" + l._id).then(function (s) {
+      if (!s.exists() || el.querySelector(".lb-schaak")) return;
+      var x = s.data(), P = x.puzzels || {}, n = x.rating ? Math.max(1, Math.min(6, Math.floor((x.rating - 550) / 200) + 1)) : 0;
+      var rij = document.createElement("p"); rij.className = "lb-linkrij lb-schaak";
+      rij.innerHTML = '♟️ <b>Schaakatelier</b>: ' + (n ? "niveau " + n + " · rating " + x.rating + (x.test ? " (start: " + x.test.rating + ")" : "") : "nog geen instaptest") +
+        " · puzzels " + (P.juist || 0) + "/" + (P.aantal || 0) + " juist · " + Object.keys(x.lessen || {}).length + " lessen · " + (x.partijen || []).length + ' partijen <a class="btn licht lb-klein" href="schaakatelier/" target="_blank" rel="noopener">Open het schaakatelier ↗</a>';
       var h = el.querySelector(".lb-detail h3"); if (h) h.after(rij);
     }).catch(function () {});
     el.querySelectorAll(".lb-goedkeur").forEach(function (rij) {
