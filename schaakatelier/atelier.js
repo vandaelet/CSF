@@ -100,7 +100,7 @@ function ga(v, arg) {
    SCHAAKCOMPUTER (in een worker; lukt dat niet, dan op de pagina zelf)
    ===================================================================== */
 let werker = null, vraagNr = 0; const wachtend = {};
-try { werker = new Worker("engine-worker.js"); werker.onmessage = e => { const w = wachtend[e.data.id]; if (w) { delete wachtend[e.data.id]; w(e.data.r); } }; werker.onerror = () => { werker = null; }; } catch (e) { werker = null; }
+try { werker = new Worker("engine-worker.js?v=20261128c"); werker.onmessage = e => { const w = wachtend[e.data.id]; if (w) { delete wachtend[e.data.id]; w(e.data.r); } }; werker.onerror = () => { werker = null; }; } catch (e) { werker = null; }
 function denk(fen, opties, soort) {
   if (!werker) return new Promise(r => setTimeout(() => r(soort === "dreiging" ? E.dreiging(fen, opties && opties.diepte) : E.zoek(fen, opties)), 20));
   return new Promise(r => { const id = ++vraagNr; wachtend[id] = r; werker.postMessage({ id, fen, opties, soort }); });

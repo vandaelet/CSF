@@ -95,7 +95,9 @@ ok(LESSEN.filter(l => l.niveau === 0).length === 6 && LESSEN[0].id === 's0', 'st
   await p.waitForSelector('.status.goed'); await wacht(900);
   d = await fakedb(p); ok(!!d['schaak/jan.peeters@svsl.be'].lessen.s4, 'les afgewerkt en bewaard');
   console.log('   les ‘De zetten’');
-  await p.click('nav [data-view="lessen"]'); await p.click('[data-les="s0"]'); await p.waitForSelector('#ls-status');
+  await p.click('nav [data-view="lessen"]'); await p.click('[data-les="s0"]'); await p.waitForSelector('.keuzes');
+  for (let k = 0; k < 3; k++) { await p.click('.keuzes button[data-i="0"]'); await p.waitForSelector('#ls-verder'); if (k === 0) { const kl = await p.evaluate(() => ['a1', 'h1', 'd1', 'd8'].map(v => document.querySelector('.bord [data-sq="' + v + '"]').classList.contains('d'))); ok(JSON.stringify(kl) === '[true,false,false,true]', 'bordkleuren kloppen: a1 donker, h1 licht, witte dame op licht, zwarte dame op donker'); } await p.click('#ls-verder'); await wacht(150); }
+  ok(true, 'vragen over de beginopstelling');
   const pad = [['a1', 'a5', 'e5', 'e8'], ['c1', 'e3', 'g5', 'd8'], ['d1', 'd5', 'h5', 'h1', 'a8'], ['e1', 'e2', 'e3', 'f4', 'g3'], ['g1', 'f3', 'e5', 'c6'], ['e2', 'e4', 'e5', 'e6']];
   for (const w of pad) { for (let i = 1; i < w.length; i++) { await klik(w[i - 1]); await klik(w[i]); } await p.waitForSelector('#ls-verder'); await p.click('#ls-verder'); await wacht(150); }
   ok(true, 'sterren pakken met toren, loper, dame, koning, paard en pion');
