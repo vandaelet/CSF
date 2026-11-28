@@ -78,7 +78,8 @@ ok(LESSEN.filter(l => l.niveau === 0).length === 6 && LESSEN[0].id === 's0', 'st
   d = await fakedb(p);
   ok(d['schaak/jan.peeters@svsl.be'].puzzels.aantal === 1 && d['schaak/jan.peeters@svsl.be'].puzzels.juist === 1 && d['schaak/jan.peeters@svsl.be'].rating > r0, 'puzzel opgelost: rating stijgt (' + r0 + ' → ' + d['schaak/jan.peeters@svsl.be'].rating + ')');
   await p.click('#tr-volg'); await wacht(200); await losOp(false);
-  ok((await p.textContent('#tr-status')).includes('Niet juist'), 'foute zet: ‘Niet juist’');
+  await p.waitForFunction(() => /Probeer opnieuw/.test(document.querySelector('#tr-status').textContent), null, { timeout: 15000 });
+  { const t = await p.textContent('#tr-status'); ok(t.includes('Niet juist') && /slaat|mat|kans|sterkere|pat|terug/.test(t), 'foute zet: met een reden (' + t.replace(/\s+/g, ' ').slice(0, 110) + ')'); }
   await p.click('#tr-opl'); await p.waitForSelector('#tr-volg:not([hidden])'); await wacht(1500);
   d = await fakedb(p); ok(d['schaak/jan.peeters@svsl.be'].puzzels.aantal === 2 && d['schaak/jan.peeters@svsl.be'].puzzels.juist === 1, 'oplossing bekeken telt als fout');
 

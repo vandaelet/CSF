@@ -100,7 +100,7 @@ function ga(v, arg) {
    SCHAAKCOMPUTER (in een worker; lukt dat niet, dan op de pagina zelf)
    ===================================================================== */
 let werker = null, vraagNr = 0; const wachtend = {};
-try { werker = new Worker("engine-worker.js?v=20261128c"); werker.onmessage = e => { const w = wachtend[e.data.id]; if (w) { delete wachtend[e.data.id]; w(e.data.r); } }; werker.onerror = () => { werker = null; }; } catch (e) { werker = null; }
+try { werker = new Worker("engine-worker.js?v=20261128d"); werker.onmessage = e => { const w = wachtend[e.data.id]; if (w) { delete wachtend[e.data.id]; w(e.data.r); } }; werker.onerror = () => { werker = null; }; } catch (e) { werker = null; }
 function denk(fen, opties, soort) {
   if (!werker) return new Promise(r => setTimeout(() => r(soort === "dreiging" ? E.dreiging(fen, opties && opties.diepte) : E.zoek(fen, opties)), 20));
   return new Promise(r => { const id = ++vraagNr; wachtend[id] = r; werker.postMessage({ id, fen, opties, soort }); });
@@ -224,7 +224,7 @@ function kiesPuzzel(rating, filter) {
 }
 /* één puzzel op een bord. klaar(score): 1 = juist zonder hulp, 0.5 = met hint, 0 = fout of oplossing bekeken */
 function puzzelSpel(bordEl, statusEl, p, o = {}) {
-  const c = new Chess(p.fen), speler = c.turn(); let stap = 0, score = 1, klaar = false, bezig = false;
+  const c = new Chess(p.fen), speler = c.turn(); let stap = 0, score = 1, klaar = false, bezig = false, huidigLaatst = null;
   window.SCHAAK_HUIDIG = p;   /* handig voor de automatische test */
   const bord = new Bord(bordEl, { wit: speler === "w", mag: k => k === speler && !klaar && !bezig, opZet: zet });
   const vorige = p.v ? [p.v.slice(0, 2), p.v.slice(2, 4)] : null;
@@ -236,16 +236,22 @@ function puzzelSpel(bordEl, statusEl, p, o = {}) {
     const juist = uciVan(legaal) === verwacht || (c.isCheckmate() && stap === p.z.length - 1);
     bord.markeer("goed", []); bord.zet(c, [legaal.from, legaal.to]);
     if (!juist) {
-      score = 0; bord.markeer("fout", [legaal.to]); zeg("Niet juist. Probeer opnieuw of bekijk de oplossing.", "fout");
-      bezig = true; await wacht(700); c.undo(); bord.wis("fout"); bord.zet(c, vorige); bezig = false;
-      if (o.eenKans) { klaar = true; await toonOplossing(true); o.klaar && o.klaar(0); }
+      score = 0; bezig = true; const terugLaatst = stap ? huidigLaatst : vorige; bord.markeer("fout", [legaal.to]); zeg("Niet juist. Even kijken waarom …", "fout");
+      /* waarom was de zet fout? De computer speelt het beste antwoord en we tonen dat even op het bord */
+      const u = await uitlegFout(c, legaal, p, stap);
+      if (u.antwoord) { const a = c.move(u.antwoord); bord.zet(c, [a.from, a.to]); bord.markeer("fout", [a.to]); }
+      zeg("Niet juist. " + u.tekst + (o.eenKans ? "" : " Probeer opnieuw of bekijk de oplossing."), "fout");
+      await wacht(u.antwoord ? 2200 : 900);
+      if (u.antwoord) c.undo();
+      c.undo(); bord.wis("fout"); bord.zet(c, terugLaatst); bezig = false;
+      if (o.eenKans) { klaar = true; await toonOplossing(true); zeg("Niet juist. " + u.tekst + " Zo moest het: " + oplossingSan(p) + ".", "fout"); o.klaar && o.klaar(0); }
       return;
     }
     stap++;
     if (stap >= p.z.length) return opgelost();
     zeg("Goed zo! Speel verder …", "goed");
     bezig = true; await wacht(450);
-    const ant = c.move(p.z[stap]); stap++; bord.zet(c, [ant.from, ant.to]); bezig = false;
+    const ant = c.move(p.z[stap]); stap++; huidigLaatst = [ant.from, ant.to]; bord.zet(c, huidigLaatst); bezig = false;
     if (stap >= p.z.length) return opgelost();
   }
   function opgelost() {
@@ -260,10 +266,33 @@ function puzzelSpel(bordEl, statusEl, p, o = {}) {
   }
   return {
     bord,
-    hint() { if (klaar) return; score = Math.min(score, 0.5); bord.markeer("hint", [p.z[stap].slice(0, 2)]); zeg("Tip: zet met het gemarkeerde stuk.", ""); },
-    async oplossing() { if (klaar) return; await toonOplossing(); o.klaar && o.klaar(0); },
+    hint() { if (klaar || bezig) return; score = Math.min(score, 0.5); bord.markeer("hint", [p.z[stap].slice(0, 2)]); zeg("Tip: zet met het gemarkeerde stuk.", ""); },
+    async oplossing() { while (bezig) await wacht(100); if (klaar) return; await toonOplossing(); o.klaar && o.klaar(0); },
     get klaar() { return klaar; }
   };
+}
+/* uitleg bij een foute zet in een puzzel. c staat ná de foute zet. */
+const STUKLID = { p: "je pion", n: "je paard", b: "je loper", r: "je toren", q: "je dame", k: "je koning" };
+async function uitlegFout(c, fout, p, stap) {
+  const tegen = c.turn() === "w" ? "wit" : "zwart", W = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  if (c.isStalemate()) return { tekst: "Met deze zet is het pat: remise, terwijl je kon winnen." };
+  let r = null; try { r = await denk(c.fen(), { diepte: 3 }); } catch (e) {}
+  if (r && r.beste) {
+    const t = new Chess(c.fen()).move(r.beste);
+    if (r.score > E.MAT - 100) return { tekst: "Na " + fout.san + " zet " + tegen + " je mat met " + r.beste + ".", antwoord: r.beste };
+    if (t.captured && W[t.captured] >= 1 && r.score > 150) {
+      return { tekst: "Na " + fout.san + " slaat " + tegen + " " + STUKLID[t.captured] + " op " + t.to + " met " + r.beste + "." + (fout.captured ? " Je slag levert dus niets op." : ""), antwoord: r.beste };
+    }
+    if (t.captured && fout.captured && W[t.captured] >= W[fout.captured]) return { tekst: "Je slaat een " + STUKNAAM[fout.captured] + ", maar " + tegen + " slaat terug met " + r.beste + ": dat levert niets op.", antwoord: r.beste };
+  }
+  /* de zet laat zelf niets hangen, maar mist de kans: zeg wat de oplossing oplevert (zonder ze te verklappen) */
+  const o = new Chess(p.fen); for (let i = 0; i < stap; i++) o.move(p.z[i]);
+  const speler = o.turn(); let winst = null, mat = false;
+  for (let i = stap; i < p.z.length; i++) { const m = o.move(p.z[i]); if (m.color === speler && m.captured && (!winst || W[m.captured] > W[winst])) winst = m.captured; }
+  mat = o.isCheckmate();
+  if (mat) return { tekst: "Je zet laat de kans liggen: er is een zet die mat zet. Kijk eerst naar alle schaakzetten." };
+  if (winst) return { tekst: "Je zet laat de kans liggen: er is een zet die een " + STUKNAAM[winst] + " wint. Kijk naar schaakzetten, slagen en dreigingen." };
+  return { tekst: "Er is een sterkere zet. Kijk naar schaakzetten, slagen en dreigingen." };
 }
 function oplossingSan(p) { const c = new Chess(p.fen); return p.z.map(u => c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san).join(" "); }
 function registreer(p, score, k) {
