@@ -10,6 +10,7 @@ const E = window.SchaakEngine, PUZ = (window.SCHAAK_PUZZELS || []), LESSEN = win
 const NIVEAUS = [null, "Pion", "Paard", "Loper", "Toren", "Dame", "Koning"];
 const STUKNAAM = { p: "pion", n: "paard", b: "loper", r: "toren", q: "dame", k: "koning" };
 const DAGDOEL = 10;
+const ROUTES = { A: "Route A · Ik leer schaken", B: "Route B · Ik speel beter", C: "Route C · Ik word sterk" };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const vandaag = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -188,6 +189,27 @@ class Bord {
   }
 }
 
+/* een leeg bord met één stuk en sterren (voor de les ‘De zetten’); werkt met de klasse Bord */
+class MiniStelling {
+  constructor(stuk, van, sterren) { this.stuk = stuk; this.sq = van; this.sterren = sterren.slice(); this.klaar = false; }
+  get(sq) { return sq === this.sq ? { type: this.stuk, color: "w" } : undefined; }
+  board() { return [[]]; }
+  turn() { return "w"; }
+  inCheck() { return false; }
+  isGameOver() { return this.klaar; }
+  moves(o) {
+    if (o.square !== this.sq) return [];
+    const f0 = this.sq.charCodeAt(0) - 97, r0 = +this.sq[1], uit = [], voeg = (f, r) => { if (f >= 0 && f < 8 && r >= 1 && r <= 8) uit.push({ from: this.sq, to: "abcdefgh"[f] + r, captured: null }); };
+    const lijnen = { r: [[1, 0], [-1, 0], [0, 1], [0, -1]], b: [[1, 1], [1, -1], [-1, 1], [-1, -1]] }; lijnen.q = lijnen.r.concat(lijnen.b);
+    if (lijnen[this.stuk]) lijnen[this.stuk].forEach(([df, dr]) => { for (let k = 1; k < 8; k++) voeg(f0 + df * k, r0 + dr * k); });
+    if (this.stuk === "k") for (let df = -1; df <= 1; df++) for (let dr = -1; dr <= 1; dr++) if (df || dr) voeg(f0 + df, r0 + dr);
+    if (this.stuk === "n") [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(([df, dr]) => voeg(f0 + df, r0 + dr));
+    if (this.stuk === "p") { if (r0 < 8) voeg(f0, r0 + 1); if (r0 === 2) voeg(f0, 4); }
+    return uit.map(m => Object.assign(m, { captured: this.sterren.includes(m.to) ? "p" : null }));
+  }
+  move(m) { this.sq = m.to; this.sterren = this.sterren.filter(s => s !== m.to); if (this.stuk === "p" && m.to[1] === "8") this.stuk = "q"; return m; }
+}
+
 /* =====================================================================
    PUZZELS: kiezen en oplossen
    ===================================================================== */
@@ -274,6 +296,7 @@ function vStart(el) {
     '<div class="tegel"><h3>Puzzels</h3><p>' + P.juist + " van " + P.aantal + " juist · reeks " + P.reeks + '</p><button type="button" class="btn" id="st-puz">Los puzzels op</button></div>' +
     '<div class="tegel"><h3>' + (volgende ? "Volgende les" : "Lessen") + "</h3><p>" + (volgende ? esc(volgende.titel) : "Je volgde alle lessen van je niveau.") + '</p><button type="button" class="btn licht" id="st-les">' + (volgende ? "Open de les" : "Bekijk de lessen") + "</button></div>" +
     '<div class="tegel"><h3>Speel</h3><p>Tegen de computer op sterkte ' + sterkte() + '.</p><button type="button" class="btn licht" id="st-speel">Speel een partij</button></div></div>' +
+    (S.route ? '<p class="hint" style="margin-top:14px">Leerroute in het CSF-project: <b>' + ROUTES[S.route] + "</b>.</p>" : "") +
     '<p class="hint" style="margin-top:14px">Niet tevreden met je niveau? <a href="#" id="st-opnieuw">Doe de instaptest opnieuw</a>.</p></div></section>';
   $("st-puz").onclick = () => ga("training"); $("st-les").onclick = () => volgende ? ga("les", volgende.id) : ga("lessen"); $("st-speel").onclick = () => ga("spelen");
   $("st-opnieuw").onclick = e => { e.preventDefault(); ga("test"); };
@@ -324,8 +347,12 @@ function vTest(el) {
   }
   function einde() {
     const n = niveauVan(rating), cursus = n === 1 && (kennis < 3 || zelf === 0);
-    S.rating = rating; S.test = { datum: nu(), rating, niveau: n, kennis, juist: uitslag.filter(Boolean).length, van: uitslag.length }; S.sterkte = 0; bewaar();
+    S.rating = rating; S.test = { datum: nu(), rating, niveau: n, kennis, juist: uitslag.filter(Boolean).length, van: uitslag.length }; S.sterkte = 0;
+    /* leerroute voor het CSF-project: ligt vast na de eerste instaptest (de coach kan ze wijzigen in het dashboard) */
+    if (!S.route) S.route = zelf === 0 || kennis < 3 || n === 1 ? "A" : n <= 3 ? "B" : "C";
+    bewaar();
     inEl.innerHTML = '<div class="niveaukaart"><div class="groot">' + n + '</div><div><h3>Jouw niveau: ' + n + " · " + NIVEAUS[n] + '</h3><p class="hint">Je loste ' + S.test.juist + " van de " + S.test.van + " puzzels op en had " + kennis + " van de 4 regelvragen juist.</p></div></div>" +
+      '<p>Jouw leerroute in het CSF-project: <b>' + ROUTES[S.route] + "</b>. Je puzzels groeien gewoon verder mee: zo kan je tot niveau 6 klimmen.</p>" +
       (cursus ? "<p>Begin met de <b>startcursus</b>: vijf korte lessen die je leren nadenken vóór je zet.</p>" : "<p>Vanaf nu krijg je puzzels en lessen van jouw niveau. Elke juiste puzzel brengt je dichter bij het volgende niveau.</p>") +
       '<div class="knoppen"><button type="button" class="btn" id="t-1">' + (cursus ? "Start de startcursus" : "Los puzzels op") + '</button><button type="button" class="btn licht" id="t-2">Naar mijn atelier</button></div>';
     $("t-1").onclick = () => cursus ? ga("les", "s1") : ga("training"); $("t-2").onclick = () => ga("start");
@@ -388,7 +415,7 @@ function vLes(el, id) {
       return;
     }
     const kop = '<p class="hint">Oefening ' + (nr + 1) + " van " + les.oefeningen.length + "</p>";
-    ({ puzzel: oefPuzzel, keuze: oefKeuze, dreiging: oefDreiging, onbeschermd: oefOnbeschermd, eindspel: oefEindspel }[oef.soort] || oefKeuze)(oef, kop);
+    ({ puzzel: oefPuzzel, keuze: oefKeuze, dreiging: oefDreiging, onbeschermd: oefOnbeschermd, eindspel: oefEindspel, sterren: oefSterren, zet: oefZet }[oef.soort] || oefKeuze)(oef, kop);
   }
   function oefPuzzel(oef, kop) {
     const gebruikt = new Set(); let gedaan = 0;
@@ -402,6 +429,33 @@ function vLes(el, id) {
       $("ls-hint").onclick = () => sp.hint(); $("ls-opl").onclick = () => sp.oplossing(); $("ls-v").onclick = een;
     };
     een();
+  }
+  /* ‘pak de sterren’: één stuk op een leeg bord, sterren oprapen in zo weinig mogelijk zetten */
+  function oefSterren(oef, kop) {
+    const st = new MiniStelling(oef.stuk, oef.van, oef.sterren); let zetten = 0;
+    vak.innerHTML = kop + '<div class="speel"><div id="ls-bord"></div><div class="paneel"><h3>' + esc(oef.vraag) + '</h3><p class="hint">' + esc(oef.uitleg || "") + '</p><div class="status" id="ls-status"></div><div class="knoppen"><button type="button" class="btn licht" id="ls-opnieuw">Opnieuw</button></div></div></div>';
+    const bord = new Bord($("ls-bord"), { opZet: m => {
+      st.move(m); zetten++; bord.zet(st, [m.from, m.to]); bord.markeer("ster", st.sterren);
+      if (!st.sterren.length) { $("ls-status").className = "status goed"; $("ls-status").textContent = "✓ Alle sterren in " + zetten + (zetten === 1 ? " zet" : " zetten") + "!" + (oef.best && zetten > oef.best ? " Lukt het ook in " + oef.best + "?" : ""); st.klaar = true; bord.teken(); knopVerder(); }
+      else { $("ls-status").className = "status"; $("ls-status").textContent = "Nog " + st.sterren.length + (st.sterren.length === 1 ? " ster" : " sterren") + " · " + zetten + (zetten === 1 ? " zet" : " zetten"); }
+    } });
+    bord.zet(st); bord.markeer("ster", st.sterren);
+    $("ls-status").textContent = "Klik op je stuk en dan op een veld.";
+    $("ls-opnieuw").onclick = () => toonOef();
+  }
+  /* één bepaalde zet spelen (bv. rokeren, en passant, promoveren) */
+  function oefZet(oef, kop) {
+    const c = new Chess(oef.fen), speler = c.turn(); let klaar = false;
+    vak.innerHTML = kop + '<div class="speel"><div id="ls-bord"></div><div class="paneel"><h3>' + esc(oef.vraag) + '</h3><div class="status" id="ls-status"></div></div></div>';
+    const bord = new Bord($("ls-bord"), { wit: speler === "w", mag: k => k === speler && !klaar, opZet: async m => {
+      const z = c.move(m); if (!z) return bord.teken();
+      bord.zet(c, [z.from, z.to]);
+      if (oef.oplossing.includes(uciVan(z))) { klaar = true; bord.markeer("goed", [z.to]); $("ls-status").className = "status goed"; $("ls-status").innerHTML = "✓ " + esc(oef.uitleg || "Juist!"); knopVerder(); return; }
+      bord.markeer("fout", [z.to]); $("ls-status").className = "status fout"; $("ls-status").textContent = oef.fout || "Dat is een andere zet. Probeer opnieuw.";
+      await wacht(800); c.undo(); bord.wis("fout"); bord.zet(c, null);
+    } });
+    bord.zet(c, oef.vorige ? [oef.vorige.slice(0, 2), oef.vorige.slice(2, 4)] : null);
+    $("ls-status").textContent = (speler === "w" ? "Wit" : "Zwart") + " aan zet.";
   }
   function oefKeuze(oef, kop) {
     vak.innerHTML = kop + (oef.fen ? '<div style="max-width:340px;margin-bottom:8px"><div id="ls-bord"></div></div>' : "") + "<p><b>" + esc(oef.vraag) + '</b></p><div class="keuzes">' + oef.opties.map((o, i) => '<button type="button" data-i="' + i + '">' + esc(o) + "</button>").join("") + '</div><p id="ls-uitleg"></p>';

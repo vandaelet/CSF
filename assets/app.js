@@ -106,7 +106,30 @@
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   };
-  function zoek(id) { for (var i = 0; i < CSF.projecten.length; i++) if (CSF.projecten[i].id === id) return CSF.projecten[i]; return null; }
+  function zoek(id) { for (var i = 0; i < CSF.projecten.length; i++) if (CSF.projecten[i].id === id) return pasRouteToe(CSF.projecten[i]); return null; }
+  /* leerroutes (bv. schaakproject A/B/C): de leerling krijgt de leerkaarten en de test van zijn route.
+     De route komt uit het portaal (instaptest in het atelier, of gewijzigd door de coach). Coaches zien alle routes. */
+  function pasRouteToe(p) {
+    if (!p || !p.routes) return p;
+    var P = CSF.portaal, coach = !!(P && P.isCoach && P.isCoach()), r = P && P.leerroute ? P.leerroute(p.id) : null;
+    try { if (!coach && sessionStorage.getItem("csf-coach")) coach = true; } catch (e) {}
+    var sleutel = coach ? "coach" : r || "geen";
+    if (p._route === sleutel) return p;
+    p._route = sleutel; p.route = coach ? null : r;
+    if (coach) {
+      p.leerkaarten = []; p.test = [];
+      Object.keys(p.routes).forEach(function (k) { p.routes[k].leerkaarten.forEach(function (lk) { p.leerkaarten.push([k + " · " + lk[0]].concat(lk.slice(1))); }); p.test = p.test.concat(p.routes[k].test || []); });
+    } else if (r && p.routes[r]) { p.leerkaarten = p.routes[r].leerkaarten; p.test = p.routes[r].test || []; }
+    else { p.leerkaarten = []; p.test = []; }
+    return p;
+  }
+  function routeBlok(p) {
+    if (!p.routes) return "";
+    if (p._route === "coach") return '<div class="lb-melding">Dit project heeft drie leerroutes. Je ziet als coach alle leerkaarten; een leerling ziet enkel die van zijn route (' + Object.keys(p.routes).map(function (k) { return esc(p.routes[k].titel); }).join(", ") + ").</div>";
+    if (p.route) return '<div class="lb-melding groen">Jouw leerroute: <b>' + esc(p.routes[p.route].titel) + "</b>. Deze leerkaarten passen bij jouw niveau uit de instaptest.</div>";
+    return '<div class="blok"><h3 class="banner">Doe eerst de instaptest</h3><p>Dit project past zich aan jouw niveau aan. Open het <b>' + esc(p.routeAtelierNaam || "atelier") + "</b> en doe de instaptest. Daarna verschijnen hier de leerkaarten van jouw leerroute.</p>" +
+      (p.atelier ? '<p><a class="btn" href="' + esc(p.atelier) + '" target="_blank" rel="noopener">Open het ' + esc(p.routeAtelierNaam || "atelier") + " ↗</a></p>" : "") + "</div>";
+  }
   function oefen() { return CSF.projecten.filter(function (p) { return p.soort !== "vak"; }); }
   function vakken() { return CSF.projecten.filter(function (p) { return p.soort === "vak"; }); }
   function norm(x) { return String(x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[.,!?;:'"’‘()]/g, " ").replace(/\s+/g, " ").trim(); }
@@ -353,8 +376,8 @@
       '<p class="lead">' + p.kort + "</p>" + (p.voorWie ? '<p class="hint" style="margin-top:6px"><span class="kw">Voor wie?</span> ' + p.voorWie + "</p>" : "") +
       '<div id="logboek-blok"></div>' + (modus === "fiche" ? kiesBlok(p, terug) : "") +
       (modus === "fiche" ? "" : '<div class="ptabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" class="ptab' + ((t[0] === "werkbundel" || t[0] === "controle") && !open ? " slot" : "") + '" role="tab" data-tab="' + t[0] + '" aria-selected="' + (actief === t[0]) + '">' + t[1] + "</button>"; }).join("") + logTab + "</div>") +
-      paneel("start", '<div class="blok"><h3 class="banner">Start hier: lees de leerkaarten</h3><p>De leerkaarten geven je de nieuwe leerstof die je nodig hebt voor dit project. Open elke leerkaart. Lees ze aandachtig. Klik daarna op <b>‘Ik heb deze leerkaart gelezen’</b>. De werkbundel gaat open als je alle leerkaarten gelezen hebt.</p>' +
-        '<div class="lk-stand' + (open ? " klaar" : "") + '" aria-live="polite"><div class="balk"><span style="width:' + (lk.length ? 100 * nGel / lk.length : 100) + '%"></span></div><span>' + (lk.length ? nGel + " van " + lk.length + " leerkaarten gelezen" : "Dit project heeft geen leerkaarten.") + (open ? ' · <a href="#wb-' + p.id + '">Naar de werkbundel →</a>' : "") + "</span></div>" + kaarten + "</div>" +
+      paneel("start", routeBlok(p) + (p.routes && !p.route && p._route !== "coach" ? "" : '<div class="blok"><h3 class="banner">Start hier: lees de leerkaarten</h3><p>De leerkaarten geven je de nieuwe leerstof die je nodig hebt voor dit project. Open elke leerkaart. Lees ze aandachtig. Klik daarna op <b>‘Ik heb deze leerkaart gelezen’</b>. De werkbundel gaat open als je alle leerkaarten gelezen hebt.</p>' +
+        '<div class="lk-stand' + (open ? " klaar" : "") + '" aria-live="polite"><div class="balk"><span style="width:' + (lk.length ? 100 * nGel / lk.length : 100) + '%"></span></div><span>' + (lk.length ? nGel + " van " + lk.length + " leerkaarten gelezen" : "Dit project heeft geen leerkaarten.") + (open ? ' · <a href="#wb-' + p.id + '">Naar de werkbundel →</a>' : "") + "</span></div>" + kaarten + "</div>") +
         (test ? '<div class="blok"><h3 class="banner">Test jezelf</h3><p class="hint">Begrijp je de leerkaarten? Test het hier.</p><div class="test">' + test + '<p class="score" aria-live="polite"></p></div></div>' : "") +
         /* de quizzen staan meteen na de leerkaarten; ‘Controleer je oplossing’ komt pas na de werkbundel */
         (quizzen ? '<div class="blok"><h3 class="banner">' + esc(p.quizTitel || "Quiz per fragment") + '</h3><p class="hint">' + (p.quizUitleg || "Bekijk het fragment. Beantwoord daarna de vragen. Je ziet meteen of je antwoord juist is.") + "</p>" + quizzen + "</div>" : "") +

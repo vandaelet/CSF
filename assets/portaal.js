@@ -109,7 +109,19 @@
       if (rol.leerling) F.setDoc(ref("gezien/" + m), { tijd: nu(), dagen: F.arrayUnion(vandaag()) }, { merge: true }).catch(function () {});
       if (!rol.leerling && !rol.coach && !rol.vak.length) F.setDoc(ref("aanmeldingen/" + m), { naam: gebruiker.displayName || "", tijd: nu() }, { merge: true }).catch(function () {});
       /* het persoonlijke logboek meteen koppelen */
-      if (rol.leerling) return lijst("logboeken", ["leerling", "==", m]).then(function (lbs) { MIJN = { lbs: lbs, geladen: true }; }).catch(function () {});
+      if (rol.leerling) return lijst("logboeken", ["leerling", "==", m]).then(function (lbs) { MIJN = { lbs: lbs, geladen: true }; return routesVoor(lbs, m); }).catch(function () {});
+    });
+  }
+  /* leerroutes meteen kennen (vóór de eerste weergave), zodat leerkaarten en werkbundel kloppen */
+  function routesVoor(lbs, m) {
+    var met = CSF.projecten.filter(function (p) { return p.routes; });
+    if (!met.length) return;
+    return haal("schaak/" + m).then(function (s) { return s.exists() ? s.data() : null; }).catch(function () { return null; }).then(function (sch) {
+      met.forEach(function (p) {
+        var lb = lbs.filter(function (x) { return x.project === p.id && x.status !== "geannuleerd"; })[0];
+        var r = (lb && lb.route) || (sch && sch.route) || null; if (r) ROUTE[p.id] = r; else delete ROUTE[p.id];
+      });
+      try { sessionStorage.setItem("csf-routes", JSON.stringify(ROUTE)); } catch (e) {}
     });
   }
   function aanmelden() {
@@ -884,8 +896,23 @@
   }
 
   /* ---------- projectpagina: logboekstatus en vergrendelde lesuren ---------- */
+  /* leerroute van een project met routes (schaakproject): uit het logboek (gewijzigd door de coach) of uit de instaptest in het atelier */
+  var ROUTE = {};
+  try { ROUTE = JSON.parse(sessionStorage.getItem("csf-routes") || "{}"); } catch (e) {}
+  P.leerroute = function (pid) { return ROUTE[pid] || null; };
+  function laadRoute(p) {
+    if (!p.routes || !gebruiker || !rol.leerling) return;
+    Promise.all([haal("schaak/" + mail()).catch(function () { return null; }), lijst("logboeken", ["leerling", "==", mail()]).catch(function () { return []; })]).then(function (r) {
+      var lb = r[1].filter(function (x) { return x.project === p.id && x.status !== "geannuleerd"; })[0], sch = r[0] && r[0].exists() ? r[0].data() : null;
+      var route = (lb && lb.route) || (sch && sch.route) || null;
+      if ((ROUTE[p.id] || null) === route) return;
+      ROUTE[p.id] = route; try { sessionStorage.setItem("csf-routes", JSON.stringify(ROUTE)); } catch (e) {}
+      herteken();
+    });
+  }
   P.project = function (p, app) {
     var blok = app.querySelector("#logboek-blok"); if (!blok || !P.actief) return;
+    laad().then(function () { laadRoute(p); });
     blok.innerHTML = '<div class="lb-projectblok"><p class="hint">Logboek laden …</p></div>';
     laad().then(function () {
       if (!document.body.contains(blok)) return;
@@ -1283,7 +1310,7 @@
       var rij = document.createElement("p"); rij.className = "lb-linkrij";
       rij.innerHTML = '📖 <a class="btn lb-klein" href="schrijfatelier/?leerling=' + encodeURIComponent(l._id) + '" target="_blank" rel="noopener">Open het boek ‘' + esc(bk.titel || "zonder titel") + "’ in het schrijfatelier ↗</a> <span class=\"hint\">" + w + " van " + (bk.woorddoel || "–") + " woorden</span>";
       var h = el.querySelector(".lb-detail h3"); if (h) h.after(rij);
-    }).catch(function () {});
+    }).catch(function (e) { if (window.console) console.warn("schaakatelier", e); });
     /* schaakatelier: niveau en vooruitgang van de leerling */
     haal("schaak/" + l._id).then(function (s) {
       if (!s.exists() || el.querySelector(".lb-schaak")) return;
@@ -1292,6 +1319,20 @@
       rij.innerHTML = '♟️ <b>Schaakatelier</b>: ' + (n ? "niveau " + n + " · rating " + x.rating + (x.test ? " (start: " + x.test.rating + ")" : "") : "nog geen instaptest") +
         " · puzzels " + (P.juist || 0) + "/" + (P.aantal || 0) + " juist · " + Object.keys(x.lessen || {}).length + " lessen · " + (x.partijen || []).length + ' partijen <a class="btn licht lb-klein" href="schaakatelier/" target="_blank" rel="noopener">Open het schaakatelier ↗</a>';
       var h = el.querySelector(".lb-detail h3"); if (h) h.after(rij);
+      /* leerroute in het schaakproject: de coach kan ze wijzigen (wordt in het logboek bewaard) */
+      var lbS = D.data.logboeken.filter(function (y) { var pr = project(y.project); return y.leerling === l._id && pr && pr.routes && y.status !== "geannuleerd"; })[0];
+      if (lbS && rol.coach) {
+        var pr = project(lbS.project), nu = lbS.route || x.route || "";
+        var r2 = document.createElement("p"); r2.className = "lb-linkrij lb-route";
+        r2.innerHTML = '<label for="lb-route">Leerroute: </label><select id="lb-route"><option value="">nog geen (instaptest niet gedaan)</option>' + Object.keys(pr.routes).map(function (k) { return '<option value="' + k + '"' + (nu === k ? " selected" : "") + ">" + esc(pr.routes[k].titel) + "</option>"; }).join("") + "</select>" +
+          '<span class="hint">' + (lbS.route ? " gewijzigd door de coach" : x.route ? " uit de instaptest" : "") + '</span><span class="fb" aria-live="polite"></span>';
+        rij.after(r2);
+        r2.querySelector("select").addEventListener("change", function (e) {
+          var v = e.target.value, fb = r2.querySelector(".fb");
+          F.updateDoc(ref("logboeken/" + lbS._id), { route: v || null }).then(function () { lbS.route = v || null; fb.textContent = " Bewaard. De leerling ziet nu de leerkaarten van deze route."; })
+            .catch(function (er) { fb.textContent = " Lukte niet. (" + (er.code || er.message) + ")"; });
+        });
+      }
     }).catch(function () {});
     el.querySelectorAll(".lb-goedkeur").forEach(function (rij) {
       var id = rij.dataset.lb, out = rij.querySelector(".fb"), kb = rij.querySelector("[data-keur]");

@@ -199,6 +199,8 @@ In het logboek staat de knop **Open mijn werkbundel**. De coach opent de werkbun
 Het project **Schaakatelier: denk vóór je zet** (vakoverschrijdend, 1e en 2e jaar, 8 lesuren) werkt in een eigen atelier: `schaakatelier/index.html`. Het atelier staat ook los open voor iedereen met een schoolaccount, ook voor leerkrachten.
 
 - **Instaptest**: 4 regelvragen, een zelfinschatting en 8 puzzels die meegroeien. Daaruit volgt een niveau van 1 (Pion) tot 6 (Koning) en een rating.
+- **Leerroute in het project**: de eerste instaptest (lesuur 1) bepaalt de route: **A · Ik leer schaken** (de zetten, speciale zetten, schaak/mat/pat, waarde, opening), **B · Ik speel beter** (checklist, ruilen, opening, onbeschermde stukken, vork) of **C · Ik word sterk** (penning en spies, combinaties, matpatronen, eindspel, plan). De leerling krijgt de leerkaarten en de test van zijn route. De route ligt vast; de coach wijzigt ze in het dashboard (detail van de leerling). Vóór de instaptest ziet de leerling enkel de opdracht en de link naar het atelier. De puzzels in het atelier groeien wel verder mee, tot niveau 6.
+- **Les ‘De zetten’** (voor leken): elk stuk uitproberen door sterren te pakken, en de speciale zetten oefenen (korte en lange rokade, en passant, promotie).
 - **Puzzels**: het atelier kiest puzzels rond je rating. Juist = rating omhoog, fout of oplossing bekeken = omlaag. Dagdoel: 10 puzzels.
 - **Lessen**: een startcursus van 5 lessen (‘Van de zetten naar je eerste plan’) en lessen per niveau, met oefeningen op het bord.
 - **Tegen de computer**: sterkte 1 tot 8, met denkhulp (dreiging tonen, onbeschermde stukken tonen) en een bespreking na de partij. Win je, dan wordt de computer sterker.

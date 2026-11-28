@@ -8,6 +8,7 @@ const DB = {
   'leerlingen/jan.peeters@svsl.be': { naam: 'Peeters Jan', klas: '1B', coach: 'coach.anna@svsl.be' }, 'coaches/coach.anna@svsl.be': { naam: 'Anna Coach' },
   ['logboeken/jan.peeters@svsl.be__' + PID]: { leerling: 'jan.peeters@svsl.be', naam: 'Peeters Jan', project: PID, projectnaam: 'Schaakatelier', status: 'bezig', opstart: { klas: '1B' }, lessen: [{ nr: 1, datum: VANDAAG, begin: { plan: 'x' } }], kijkers: [] },
   ['resultaten/jan.peeters@svsl.be__' + PID]: { lk_0: true, lk_1: true, lk_2: true, lk_3: true, lk_4: true, lk_5: true },
+  'schaak/jan.peeters@svsl.be': { naam: 'Peeters Jan', rating: 900, route: 'B', puzzels: {}, lessen: {}, partijen: [] },
   /* een vorig, goedgekeurd project met een ingevulde werkbundel */
   'logboeken/jan.peeters@svsl.be__oefen-toren': { leerling: 'jan.peeters@svsl.be', naam: 'Peeters Jan', project: 'oefen-toren', projectnaam: 'De hoogste toren', status: 'afgerond', goedgekeurd: true, goedgekeurdOp: '2026-10-20', gestart: '2026-10-06T08:00:00Z',
     opstart: { klas: '1B', link: 'https://docs.google.com/document/d/oud' }, lessen: [{ nr: 1, datum: '2026-10-06', begin: { weet: 'Papier', opdracht: 'Toren', eerst: 'Plannen' } }, { nr: 2, datum: '2026-10-13', begin: { gedaan: 'Gebouwd', geslaagd: 'GESLAAGD', geslaagdWaarom: 'Goed' } }], afsluiting: { trots: 'Mijn toren' }, kijkers: [] },

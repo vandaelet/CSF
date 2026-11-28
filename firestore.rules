@@ -58,6 +58,7 @@ service cloud.firestore {
                         && request.resource.data.leerling == mail()
                         && request.resource.data.project == resource.data.project
                         && request.resource.data.get('kijkers', []) == resource.data.get('kijkers', [])
+                        && request.resource.data.get('route', null) == resource.data.get('route', null)
                         && request.resource.data.get('goedgekeurd', false) == resource.data.get('goedgekeurd', false));
       allow delete: if coach();
     }

@@ -4,6 +4,7 @@ const { B, context, pagina, fakedb, wacht, aanmelden } = require('./helpers');
 require('../schaakatelier/vendor/chess.js');
 const E = require('../schaakatelier/engine.js');
 const vm = require('vm'), fs = require('fs');
+const VANDAAG = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
 let fouten = 0; const ok = (v, t) => { console.log((v ? '  ok   ' : '  FOUT ') + t); if (!v) fouten++; };
 const ctx0 = { window: {} }; vm.createContext(ctx0);
 vm.runInContext(fs.readFileSync(__dirname + '/../schaakatelier/puzzels.js', 'utf8'), ctx0);
@@ -41,14 +42,14 @@ for (const l of LESSEN) for (const o of l.oefeningen) {
   if (o.fen) { try { new Chess(o.fen); } catch (e) { ok(false, l.id + ': ongeldige stelling'); } }
   if (o.soort === 'keuze') ok(o.juist >= 0 && o.juist < o.opties.length, l.id + ': meerkeuzevraag klopt');
 }
-ok(LESSEN.filter(l => l.niveau === 0).length === 5, 'startcursus met 5 lessen');
+ok(LESSEN.filter(l => l.niveau === 0).length === 6 && LESSEN[0].id === 's0', 'startcursus: eerst ‘De zetten’, daarna 5 lessen');
 
 (async () => {
   console.log('4. Het atelier in de browser');
   const { b, ctx } = await context();
   const LL = { uid: 'u1', email: 'jan.peeters@svsl.be', displayName: 'Jan Peeters' }, COACH = { uid: 'c1', email: 'coach.anna@svsl.be', displayName: 'Anna Coach' };
   const p = await pagina(ctx, { 'leerlingen/jan.peeters@svsl.be': { naam: 'Peeters Jan', klas: '1B', coach: 'coach.anna@svsl.be' }, 'coaches/coach.anna@svsl.be': { naam: 'Anna Coach' },
-    'logboeken/jan.peeters@svsl.be__vakoverschrijdend-schaken': { leerling: 'jan.peeters@svsl.be', naam: 'Peeters Jan', project: 'vakoverschrijdend-schaken', projectnaam: 'Schaakatelier', status: 'bezig', opstart: { klas: '1B' }, lessen: [], kijkers: [] } });
+    'logboeken/jan.peeters@svsl.be__vakoverschrijdend-schaken': { leerling: 'jan.peeters@svsl.be', naam: 'Peeters Jan', project: 'vakoverschrijdend-schaken', projectnaam: 'Schaakatelier', status: 'bezig', opstart: { klas: '1B' }, lessen: [{ nr: 1, datum: VANDAAG, begin: { weet: 'x' } }], kijkers: [] } });
   const klik = async sq => { await p.locator('.bord [data-sq="' + sq + '"]').first().dispatchEvent('pointerdown', { clientX: 0, clientY: 0 }); await wacht(60); };
   const zet = async u => { await klik(u.slice(0, 2)); await klik(u.slice(2, 4)); if (u[4]) { await wacht(100); await p.click('.promo [data-t="' + u[4] + '"]', { force: true }).catch(() => {}); } };
   async function losOp(goed) {
@@ -68,6 +69,8 @@ ok(LESSEN.filter(l => l.niveau === 0).length === 5, 'startcursus met 5 lessen');
   let d = await fakedb(p); const S = d['schaak/jan.peeters@svsl.be'];
   ok(S && S.test && S.test.van === 8 && S.test.juist === 6 && S.test.kennis === 4 && S.rating > 0 && S.niveau >= 1, 'instaptest bewaard: niveau ' + (S && S.niveau) + ', rating ' + (S && S.rating));
   ok(await p.isVisible('#k-niveau'), 'niveau in de kop');
+  ok(['A', 'B', 'C'].includes(S.route) && (await p.textContent('#t-in')).includes('leerroute'), 'leerroute voor het CSF-project bepaald: ' + S.route);
+  const route1 = S.route;
 
   await p.click('nav [data-view="training"]'); await p.waitForSelector('#tr-bord .vk');
   await wacht(900); const r0 = (await fakedb(p))['schaak/jan.peeters@svsl.be'].rating;
@@ -91,6 +94,19 @@ ok(LESSEN.filter(l => l.niveau === 0).length === 5, 'startcursus met 5 lessen');
   for (let k = 0; k < 3; k++) { await losOp(true); await p.waitForSelector('#ls-v:not([hidden])'); await p.click('#ls-v'); await wacht(200); }
   await p.waitForSelector('.status.goed'); await wacht(900);
   d = await fakedb(p); ok(!!d['schaak/jan.peeters@svsl.be'].lessen.s4, 'les afgewerkt en bewaard');
+  console.log('   les ‘De zetten’');
+  await p.click('nav [data-view="lessen"]'); await p.click('[data-les="s0"]'); await p.waitForSelector('#ls-status');
+  const pad = [['a1', 'a5', 'e5', 'e8'], ['c1', 'e3', 'g5', 'd8'], ['d1', 'd5', 'h5', 'h1', 'a8'], ['e1', 'e2', 'e3', 'f4', 'g3'], ['g1', 'f3', 'e5', 'c6'], ['e2', 'e4', 'e5', 'e6']];
+  for (const w of pad) { for (let i = 1; i < w.length; i++) { await klik(w[i - 1]); await klik(w[i]); } await p.waitForSelector('#ls-verder'); await p.click('#ls-verder'); await wacht(150); }
+  ok(true, 'sterren pakken met toren, loper, dame, koning, paard en pion');
+  await zet('e1g1'); await p.waitForSelector('#ls-verder'); ok((await p.textContent('#ls-status')).includes('rokeer'), 'korte rokade'); await p.click('#ls-verder'); await wacht(150);
+  await zet('e1g1'); await wacht(300); ok((await p.textContent('#ls-status')).includes('c1'), 'lange rokade: verkeerde zet wordt teruggezet'); await wacht(700);
+  await zet('e1c1'); await p.waitForSelector('#ls-verder'); await p.click('#ls-verder'); await wacht(150);
+  await p.click('.keuzes button[data-i="1"]'); await p.waitForSelector('#ls-verder'); await p.click('#ls-verder'); await wacht(150);
+  await zet('e5d6'); await p.waitForSelector('#ls-verder'); ok((await p.textContent('#ls-status')).includes('En passant'), 'en passant'); await p.click('#ls-verder'); await wacht(150);
+  await zet('a7a8q'); await p.waitForSelector('#ls-verder'); ok((await p.textContent('#ls-status')).includes('Promotie'), 'promotie tot dame'); await p.click('#ls-verder'); await wacht(150);
+  await p.click('.keuzes button[data-i="1"]'); await p.waitForSelector('#ls-verder'); await p.click('#ls-verder'); await p.waitForSelector('.status.goed'); await wacht(900);
+  d = await fakedb(p); ok(!!d['schaak/jan.peeters@svsl.be'].lessen.s0, 'les ‘De zetten’ afgewerkt');
   await p.click('nav [data-view="lessen"]'); await p.click('[data-les="s1"]'); await p.waitForSelector('#ls-status');
   await p.waitForFunction(() => document.querySelector('#ls-status').textContent.includes('Klik'));
   await klik('f7'); await p.waitForSelector('#ls-verder'); ok((await p.textContent('#ls-status')).includes('mat'), 'oefening ‘wat dreigt er?’ (Dxf7#)');
@@ -123,7 +139,14 @@ ok(LESSEN.filter(l => l.niveau === 0).length === 5, 'startcursus met 5 lessen');
   await p.click('nav [data-view="checklist"]'); ok(await p.locator('.check li').count() === 5, 'checklist met 5 punten');
   ok(p.fouten.length === 0, 'geen JavaScript-fouten (' + p.fouten.join(' | ') + ')');
 
-  console.log('5. Coach');
+  console.log('5. Leerroute in het CSF-project');
+  await aanmelden(p, '#logboek', LL); await wacht(800); await p.goto(B + '#p-vakoverschrijdend-schaken'); await p.waitForSelector('.ptabs'); await wacht(1200);
+  ok((await p.textContent('#app')).includes('Jouw leerroute') && (await p.textContent('#app')).includes('Route ' + route1), 'projectpagina: de leerkaarten van route ' + route1);
+  const titels = await p.locator('.lk summary, .leerkaart summary, details.lk > summary').allTextContents();
+  console.log('   leerkaarten:', titels.slice(0, 6).join(' | '));
+  await p.evaluate(() => { sessionStorage.removeItem('fake_user'); sessionStorage.removeItem('csf-routes'); });
+
+  console.log('6. Coach');
   await p.evaluate(() => sessionStorage.removeItem('fake_user')); await p.goto(B + 'schaakatelier/'); await p.reload(); await p.waitForSelector('#loginBtn');
   await p.evaluate(u => { window.__nextUser = u; }, COACH); await p.click('#loginBtn'); await p.waitForSelector('#app:not([hidden])');
   ok(await p.isVisible('#tab-coach'), 'coach ziet het tabblad Leerlingen');
@@ -132,8 +155,14 @@ ok(LESSEN.filter(l => l.niveau === 0).length === 5, 'startcursus met 5 lessen');
   await aanmelden(p, '#dashboard', COACH); await p.waitForSelector('.db-rij[data-ll="jan.peeters@svsl.be"]');
   await p.click('.db-rij[data-ll="jan.peeters@svsl.be"]'); await p.waitForSelector('.lb-schaak');
   ok((await p.textContent('.lb-schaak')).includes('niveau'), 'dashboard: niveau uit het schaakatelier bij de leerling');
+  await p.waitForSelector('#lb-route'); ok(await p.inputValue('#lb-route') === route1, 'dashboard: leerroute uit de instaptest');
+  const ander = route1 === 'A' ? 'C' : 'A'; await p.selectOption('#lb-route', ander); await wacht(500);
+  d = await fakedb(p); ok(d['logboeken/jan.peeters@svsl.be__vakoverschrijdend-schaken'].route === ander, 'coach wijzigt de leerroute naar ' + ander);
+  await p.evaluate(() => { sessionStorage.removeItem('fake_user'); sessionStorage.removeItem('csf-routes'); });
+  await aanmelden(p, '#logboek', LL); await wacht(800); await p.goto(B + '#p-vakoverschrijdend-schaken'); await p.waitForSelector('.ptabs'); await wacht(1200);
+  ok((await p.textContent('#app')).includes('Route ' + ander), 'leerling ziet nu de leerkaarten van route ' + ander);
 
-  console.log('6. Zonder Firebase-koppeling');
+  console.log('7. Zonder Firebase-koppeling');
   const z = await context({ zonderPortaal: true }); const q = await pagina(z.ctx, {});
   await q.goto(B + 'schaakatelier/'); await q.waitForSelector('#st-test');
   ok(q.fouten.length === 0, 'het atelier werkt lokaal');
