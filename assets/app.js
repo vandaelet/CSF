@@ -623,7 +623,10 @@
     /* digitale werkbundel van een leerling bekijken (coach): #wbd-<project>--<e-mail> */
     if (h.indexOf("wbd-") === 0) {
       var dl = h.slice(4).split("--"), pw = zoek(dl[0]);
-      if (pw && Pp && Pp.actief && Pp.isCoach && Pp.isCoach()) { app.innerHTML = vWerkbundel(pw, decodeURIComponent(dl[1] || "")); koppel("werkbundel", pw); Pp.werkbundelDigitaal(app, pw, decodeURIComponent(dl[1] || ""), true); document.title = "Werkbundel · " + pw.naam; return; }
+      /* ook de leerling zelf: zijn werkbundel van een vorig project (alleen lezen, om te bekijken of af te drukken) */
+      var eigen = Pp && Pp.actief && Pp.isLeerling && Pp.isLeerling() && Pp.mijnMail && decodeURIComponent(dl[1] || "") === Pp.mijnMail();
+      if (pw && eigen && Pp.huidig() === pw.id) { location.replace("#wb-" + pw.id); return; }
+      if (pw && Pp && Pp.actief && ((Pp.isCoach && Pp.isCoach()) || eigen)) { app.innerHTML = vWerkbundel(pw, decodeURIComponent(dl[1] || "")); koppel("werkbundel", pw); Pp.werkbundelDigitaal(app, pw, decodeURIComponent(dl[1] || ""), true); document.title = "Werkbundel · " + pw.naam; return; }
       if (pw) { location.replace("#p-" + pw.id); return; }
     }
     if (h.indexOf("p-") === 0 && (p = zoek(h.slice(2)))) { app.innerHTML = vProject(p); koppel("project", p); document.title = p.naam + " · " + CSF.titel; }

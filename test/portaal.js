@@ -318,7 +318,7 @@ const gisteren = (p, sleutel) => p.evaluate(k => { const d = JSON.parse(localSto
   await aanmelden(p, '#start', MO); await wacht(1500);
   check(await p.locator('header .menu a[href="#overzicht"]').count() === 0 && await p.locator('header .menu a[href="#oefenproject"]').count() === 1, 'zichtbaarheid per jaar werkt');
   await aanmelden(p, '#logboek', LIEN); await p.waitForSelector('#lb-nieuw');
-  check((await p.textContent('#lb-inhoud')).includes('Mijn vorige projecten') && await p.locator('.lb-kaart .lb-pill.groen').count() >= 1, 'goedgekeurd project staat in het archief ‘Mijn vorige projecten’');
+  check((await p.textContent('#lb-inhoud')).includes('Mijn vorige projecten') && await p.locator('.lb-bankkaart .lb-pill.groen').count() >= 1, 'goedgekeurd project staat in het archief ‘Mijn vorige projecten’');
   check(await p.locator('.rl-stap').count() === 2 && await p.locator('.rl-dicht').count() === 0, 'na een gewoon project: rondleiding enkel stap 2 en 3');
   const keuze = await p.locator('#lb-nieuw option').first().getAttribute('value');
   await p.click('#lb-start'); await p.waitForSelector('#lb-opstart');

@@ -656,3 +656,17 @@ html { scroll-padding-top:96px; }
   .blad textarea.wb-in, .blad button.wb-kruis { background:none !important; outline:0 !important; color:#000; }
 }
 .blad .lijn:has(textarea) { height:auto; min-height:22px; }
+/* projectenbank: vorige projecten */
+.lb-bank { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px; margin:8px 0 16px; }
+.lb-bankkaart { border:1px solid var(--rand); border-top:4px solid var(--turkoois); border-radius:var(--radius); padding:12px 14px; background:var(--papier); box-shadow:var(--schaduw); }
+.lb-bankkop { display:flex; flex-direction:column; gap:2px; }
+.lb-bankkop b { font-family:var(--f-kop); font-size:1.05rem; }
+.lb-bankkaart > p { margin:6px 0 8px; }
+.lb-bankknoppen { display:flex; flex-wrap:wrap; gap:6px; }
+.lb-drukrij { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+@media print {
+  body.druk-logboek header.top, body.druk-logboek nav.menu, body.druk-logboek footer, body.druk-logboek .kruimel, body.druk-logboek .lb-ltabs,
+  body.druk-logboek .lb-drukrij, body.druk-logboek .lb-vragen, body.druk-logboek .lb-archieflink, body.druk-logboek button { display:none !important; }
+  body.druk-logboek .lb-paneel { border:0; padding:0; }
+  body.druk-logboek .lb-les { break-inside:avoid; }
+}

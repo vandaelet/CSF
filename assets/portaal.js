@@ -123,6 +123,19 @@
   function lu(n) { return n + (n === 1 ? " lesuur" : " lesuren"); }
   function lopend(lbs) { return (lbs || []).filter(function (lb) { return lb.status !== "geannuleerd" && !lb.goedgekeurd; })[0] || null; }
   function portfolio(lbs) { return (lbs || []).filter(function (lb) { return lb.goedgekeurd; }); }
+  /* projectenbank: één kaart per vorig project, met alles wat de leerling maakte */
+  function bankKaart(lb) {
+    var p = project(lb.project), link = lb.opstart && lb.opstart.link, ls = lb.lessen || [];
+    var knop = function (href, tekst, nieuw) { return '<a class="btn licht lb-klein" href="' + esc(href) + '"' + (nieuw ? ' target="_blank" rel="noopener"' : "") + ">" + tekst + "</a>"; };
+    return '<article class="lb-bankkaart"><div class="lb-bankkop"><b>' + esc(String(lb.projectnaam || lb.project).split(":")[0]) + "</b>" + (p ? '<span class="hint">' + esc(CSF.ui.label(p)) + "</span>" : "") + "</div>" +
+      '<p class="hint">' + lu(ls.length) + " · " + datum(String(lb.gestart || "").slice(0, 10)) + " – " + datum(lb.goedgekeurdOp) + ' · <span class="lb-pill groen">goedgekeurd</span></p>' +
+      '<div class="lb-bankknoppen">' + knop("#logboek-" + lb.project, "📒 Logboek") +
+      (p && (p.werkbundel || []).length ? knop("#wbd-" + lb.project + "--" + encodeURIComponent(mail()), "📝 Werkbundel") : "") +
+      (p && p.atelier === "schrijfatelier/" ? knop("schrijfatelier/", "📖 Mijn boek", true) : "") +
+      (p && p.atelier === "schaakatelier/" ? knop("schaakatelier/", "♟️ Schaakatelier", true) : "") +
+      (link ? knop(link, "🔗 Mijn online werk", true) : "") +
+      (p ? knop("#p-" + lb.project, "Projectfiche") : "") + "</div></article>";
+  }
   P.huidig = function () { var lb = lopend(MIJN.lbs); return lb ? lb.project : null; };
   /* "oefen" = enkel oefenprojecten · "alle" = enkel het projectenoverzicht · "beide" */
   var STANDAARD = { 1: "beide", 2: "alle" };
@@ -139,6 +152,7 @@
     return "fiche";
   };
   P.isLeerling = function () { return !!rol.leerling; };
+  P.mijnMail = function () { return mail(); };
   P.isCoach = function () { return !!(rol.coach || (rol.vak && rol.vak.length)); };
   P.aangemeld = function () { return !!gebruiker; };
 
@@ -544,9 +558,8 @@
               (hp ? '<p><a class="btn licht" href="#p-' + esc(hp.id) + '">Naar de projectpagina</a></p>' : "") +
               (hu.status === "afgerond" ? '<p class="hint">Je kan een nieuw project kiezen zodra je coach dit project goedkeurt.</p>' : "")
             : rondleiding(pf, opties)) +
-          '<h3 id="archief">📁 Mijn vorige projecten</h3>' + (pf.length ? '<div class="lb-kaarten">' + pf.map(function (lb) {
-            return '<a class="lb-kaart" href="#logboek-' + esc(lb.project) + '"><b>' + esc(lb.projectnaam) + '</b><span class="hint">' + lu((lb.lessen || []).length) + " · goedgekeurd op " + datum(lb.goedgekeurdOp) + '</span><span class="lb-pill groen">goedgekeurd</span></a>'; }).join("") + "</div>"
-            : '<p class="hint">Hier komen je afgewerkte en goedgekeurde projecten. Je kan ze altijd terugbekijken.</p>');
+          '<h3 id="archief">📁 Mijn vorige projecten</h3>' + (pf.length ? '<p class="hint">Je projectenbank: bekijk of druk je logboek, je werkbundel en je werk van elk vorig project.</p><div class="lb-bank">' + pf.map(bankKaart).join("") + "</div>"
+            : '<p class="hint">Hier komen je afgewerkte en goedgekeurde projecten. Je kan ze altijd terugbekijken en afdrukken.</p>');
         var rv = doel.querySelector("#rl-gelezen");
         if (rv) rv.addEventListener("change", function () { doel.querySelectorAll(".rl-wacht").forEach(function (x) { x.classList.toggle("rl-dicht", !rv.checked); x.querySelectorAll("a,select,button").forEach(function (k) { if (k.tagName === "A") k.tabIndex = rv.checked ? 0 : -1; else k.disabled = !rv.checked; }); }); });
         var b2 = doel.querySelector("#lb-start");
@@ -617,7 +630,7 @@
     laad().then(function () { return haal("werkbundels/" + id); }).then(function (s) {
       if (s.exists()) velden = s.data().velden || {};
       plekken.forEach(toon);
-      if (alleenLezen) zeg('<p class="wb-status">👀 Werkbundel van <b>' + esc(s.exists() ? s.data().leerling : wie) + "</b> · alleen lezen · " + (s.exists() ? Object.keys(velden).filter(function (k) { return velden[k]; }).length + " vakken ingevuld · laatst bijgewerkt op " + datum(String(s.data().bijgewerkt || "").slice(0, 10)) + " om " + String(new Date(s.data().bijgewerkt).toTimeString()).slice(0, 5) : "nog niets ingevuld") + "</p>");
+      if (alleenLezen) zeg('<p class="wb-status">👀 ' + (wie === mail() ? "<b>Mijn werkbundel</b> van een vorig project" : "Werkbundel van <b>" + esc(s.exists() ? s.data().leerling : wie) + "</b>") + " · alleen lezen · " + (s.exists() ? Object.keys(velden).filter(function (k) { return velden[k]; }).length + " vakken ingevuld · laatst bijgewerkt op " + datum(String(s.data().bijgewerkt || "").slice(0, 10)) + " om " + String(new Date(s.data().bijgewerkt).toTimeString()).slice(0, 5) : "nog niets ingevuld") + (wie === mail() ? ' · <a href="#logboek">terug naar mijn projecten</a>' : "") + "</p>");
     }).catch(function (e) { zeg('<p class="wb-status fout">De werkbundel kon niet laden. (' + esc(e.code || e.message) + ")</p>"); });
   };
 
@@ -735,8 +748,13 @@
         return;
       }
       if (staat === "klaar") {
-        paneel.innerHTML = (lb.goedgekeurd ? '<div class="lb-melding groen">Je coach keurde dit project goed op ' + datum(lb.goedgekeurdOp) + ". Het staat bij je vorige projecten. Proficiat!</div>" : '<div class="lb-melding groen">Je project is afgerond. Proficiat! Je coach moet het nog goedkeuren. Daarna kies je een nieuw project.</div>') +
+        paneel.innerHTML = '<p class="lb-drukrij"><button type="button" class="btn licht lb-klein" id="lb-druk">🖨 Druk mijn logboek af</button>' + ((p.werkbundel || []).length ? '<a class="btn licht lb-klein" href="#wbd-' + esc(p.id) + "--" + encodeURIComponent(mail()) + '">📝 Mijn werkbundel</a>' : "") + "</p>" + (lb.goedgekeurd ? '<div class="lb-melding groen">Je coach keurde dit project goed op ' + datum(lb.goedgekeurdOp) + ". Het staat bij je vorige projecten. Proficiat!</div>" : '<div class="lb-melding groen">Je project is afgerond. Proficiat! Je coach moet het nog goedkeuren. Daarna kies je een nieuw project.</div>') +
           "<h3>Mijn zelfevaluatie</h3>" + afsluitingHtml(lb.afsluiting || {});
+        paneel.querySelector("#lb-druk").addEventListener("click", function () {
+          doel.querySelectorAll("details").forEach(function (d) { d.open = true; });
+          document.body.classList.add("druk-logboek"); window.print();
+          setTimeout(function () { document.body.classList.remove("druk-logboek"); }, 800);
+        });
         return;
       }
       if (ls.length) return afsluiten(paneel, p, id, "");

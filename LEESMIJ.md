@@ -190,6 +190,8 @@ De mails vertrekken vanaf jouw schooladres. Vul elk schooljaar de vrije dagen en
 
 Een leerling die al zijn leerkaarten las, opent de werkbundel en vult ze **digitaal** in: elk leeg vak, elke schrijflijn en elk ‘……’ wordt een invulveld; aankruisvakken (invalshoek, evaluatie) zijn aanklikbaar. Alles wordt automatisch bewaard (collectie `werkbundels`), zodat de leerling elke les verder werkt. Afdrukken kan nog altijd, ook met de ingevulde antwoorden. Tekeningen (bv. een schaakbord of een schets) maakt de leerling op papier.
 
+**Projectenbank**: onder *Mijn logboek → Mijn vorige projecten* staat elk goedgekeurd project als kaart met knoppen naar het logboek (met afdrukknop), de werkbundel (alleen lezen, af te drukken), het boek of het schaakatelier, het online werk en de projectfiche.
+
 In het logboek staat de knop **Open mijn werkbundel**. De coach opent de werkbundel van een leerling in het dashboard bij het project: **📝 Digitale werkbundel** (alleen lezen).
 
 ## Schaakatelier

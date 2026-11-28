@@ -7,7 +7,12 @@ const PID = 'vakoverschrijdend-schaken', SL = 'werkbundels/jan.peeters@svsl.be__
 const DB = {
   'leerlingen/jan.peeters@svsl.be': { naam: 'Peeters Jan', klas: '1B', coach: 'coach.anna@svsl.be' }, 'coaches/coach.anna@svsl.be': { naam: 'Anna Coach' },
   ['logboeken/jan.peeters@svsl.be__' + PID]: { leerling: 'jan.peeters@svsl.be', naam: 'Peeters Jan', project: PID, projectnaam: 'Schaakatelier', status: 'bezig', opstart: { klas: '1B' }, lessen: [{ nr: 1, datum: VANDAAG, begin: { plan: 'x' } }], kijkers: [] },
-  ['resultaten/jan.peeters@svsl.be__' + PID]: { lk_0: true, lk_1: true, lk_2: true, lk_3: true, lk_4: true, lk_5: true }
+  ['resultaten/jan.peeters@svsl.be__' + PID]: { lk_0: true, lk_1: true, lk_2: true, lk_3: true, lk_4: true, lk_5: true },
+  /* een vorig, goedgekeurd project met een ingevulde werkbundel */
+  'logboeken/jan.peeters@svsl.be__oefen-toren': { leerling: 'jan.peeters@svsl.be', naam: 'Peeters Jan', project: 'oefen-toren', projectnaam: 'De hoogste toren', status: 'afgerond', goedgekeurd: true, goedgekeurdOp: '2026-10-20', gestart: '2026-10-06T08:00:00Z',
+    opstart: { klas: '1B', link: 'https://docs.google.com/document/d/oud' }, lessen: [{ nr: 1, datum: '2026-10-06', begin: { weet: 'Papier', opdracht: 'Toren', eerst: 'Plannen' } }, { nr: 2, datum: '2026-10-13', begin: { gedaan: 'Gebouwd', geslaagd: 'GESLAAGD', geslaagdWaarom: 'Goed' } }], afsluiting: { trots: 'Mijn toren' }, kijkers: [] },
+  'werkbundels/jan.peeters@svsl.be__oefen-toren': { leerling: 'jan.peeters@svsl.be', project: 'oefen-toren', velden: { 'b1-0': 'Mijn oude antwoord' }, bijgewerkt: '2026-10-20T10:00:00Z' },
+  'werkbundels/lies.claes@svsl.be__oefen-toren': { leerling: 'lies.claes@svsl.be', project: 'oefen-toren', velden: { 'b1-0': 'Van Lies' }, bijgewerkt: '2026-10-20T10:00:00Z' }
 };
 (async () => {
   const { b, ctx } = await context(); const p = await pagina(ctx, DB);
@@ -28,11 +33,22 @@ const DB = {
   const sleutel = await p.locator('textarea.wb-in').nth(0).getAttribute('data-wb');
   await p.goto(B + '#p-' + PID); await p.goto(B + '#wb-' + PID); await p.waitForSelector('textarea.wb-in'); await wacht(500);
   ok(await p.inputValue('textarea[data-wb="' + sleutel + '"]') === 'Ik speel soms met mijn opa.' && await p.locator('button.wb-kruis.aan').count() === 1, 'volgende les: de antwoorden staan er nog (verder werken)');
+  console.log('projectenbank');
+  await p.goto(B + '#logboek'); await p.waitForSelector('.lb-bankkaart');
+  const kaart = await p.textContent('.lb-bankkaart');
+  ok(kaart.includes('De hoogste toren') && await p.locator('.lb-bankkaart a[href="#logboek-oefen-toren"]').count() === 1 && await p.locator('.lb-bankkaart a[href^="#wbd-oefen-toren--"]').count() === 1 && await p.locator('.lb-bankkaart a[href="https://docs.google.com/document/d/oud"]').count() === 1, 'vorig project in de projectenbank: logboek, werkbundel en online werk');
+  await p.click('.lb-bankkaart a[href^="#wbd-oefen-toren--"]'); await p.waitForSelector('textarea.wb-in'); await wacht(600);
+  ok(await p.inputValue('textarea[data-wb="b1-0"]') === 'Mijn oude antwoord' && await p.locator('textarea.wb-in:not([readonly])').count() === 0 && (await p.textContent('.wb-status')).includes('Mijn werkbundel'), 'werkbundel van een vorig project: bekijken en afdrukken (alleen lezen)');
+  ok(await p.locator('#druk').count() === 1, 'afdrukknop bij de oude werkbundel');
+  await p.goto(B + '#wbd-oefen-toren--lies.claes%40svsl.be'); await wacht(800);
+  ok(!p.url().includes('#wbd-') && await p.locator('textarea.wb-in').count() === 0, 'de werkbundel van een andere leerling gaat niet open');
+  await p.goto(B + '#logboek-oefen-toren'); await p.waitForSelector('#lb-druk');
+  ok((await p.textContent('#lb-paneel')).includes('Mijn zelfevaluatie'), 'logboek van een vorig project: zelfevaluatie en afdrukknop');
   ok(p.fouten.length === 0, 'geen JavaScript-fouten (' + p.fouten.join(' | ') + ')');
 
   await aanmelden(p, '#dashboard', COACH); await p.waitForSelector('.db-rij[data-ll="jan.peeters@svsl.be"]');
   await p.click('.db-rij[data-ll="jan.peeters@svsl.be"]'); await p.waitForSelector('.lb-proj-acties');
-  const href = await p.locator('.lb-proj-acties a', { hasText: 'Digitale werkbundel' }).getAttribute('href');
+  const href = await p.locator('.lb-proj-acties a', { hasText: 'Digitale werkbundel' }).first().getAttribute('href');
   ok(href === '#wbd-' + PID + '--jan.peeters%40svsl.be', 'dashboard (logboek van de leerling): link naar de digitale werkbundel');
   await p.goto(B + href); await p.waitForSelector('textarea.wb-in'); await wacht(600);
   ok(await p.inputValue('textarea[data-wb="' + sleutel + '"]') === 'Ik speel soms met mijn opa.' && await p.locator('textarea.wb-in[readonly]').count() === n, 'coach ziet de antwoorden (alleen lezen)');
